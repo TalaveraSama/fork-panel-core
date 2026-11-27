@@ -56,8 +56,8 @@ See [docs/architecture.md](docs/architecture.md), the
   the Go data plane.
 - Xtream adapter: `player_api.php`, `get.php`, `xmltv.php`, `/live`, `/movie`,
   `/series` and series episodes.
-- Vue 3 panel shell: login, dashboard, lines, streams, movies, series detail,
-  episodes and signed-grant player.
+- Vue 3 panel shell: AdminLTE 3 layout, paginated streams/lines/users, movies,
+  series detail, episodes and signed-grant player.
 - VOD metadata, series episodes and S3/MinIO presigned upload/download.
 - EPG: XMLTV import, channel/programme APIs and player XMLTV export.
 - Bouquets: tenant groups with ordered stream membership, assigned to lines.

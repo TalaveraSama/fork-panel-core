@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { api, type Stream } from '../services/api'
+import Pagination from '../components/Pagination.vue'
 
 const streams = ref<Stream[]>([])
 const loading = ref(true)
 const error = ref('')
 const showForm = ref(false)
+const page = ref(1)
+const total = ref(0)
+const perPage = 15
 const form = reactive({
   name: '',
   kind: 'live',
@@ -15,12 +19,19 @@ const form = reactive({
 async function load(): Promise<void> {
   loading.value = true
   try {
-    streams.value = (await api.streams()).data
+    const response = await api.streams(page.value, perPage)
+    streams.value = response.data
+    total.value = response.meta.total
   } catch (exception) {
     error.value = exception instanceof Error ? exception.message : 'Failed to load streams'
   } finally {
     loading.value = false
   }
+}
+
+function changePage(next: number): void {
+  page.value = next
+  void load()
 }
 
 async function create(): Promise<void> {
@@ -113,6 +124,7 @@ onMounted(load)
           </tr>
         </tbody>
       </table>
+      <Pagination :page="page" :total="total" :per-page="perPage" @update:page="changePage" />
     </div>
   </section>
 </template>

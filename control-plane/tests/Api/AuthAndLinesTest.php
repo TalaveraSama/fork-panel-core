@@ -582,6 +582,24 @@ XML;
         rmdir($path);
     }
 
+    public function testUsersList(): void
+    {
+        [$client] = $this->seed();
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token']];
+
+        $client->request('GET', '/api/v1/users?per_page=15', [], [], $headers);
+        self::assertResponseIsSuccessful();
+        $users = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(1, $users['data']);
+        self::assertSame('owner', $users['data'][0]['role']);
+        self::assertSame(1, $users['meta']['total']);
+    }
+
     public function testTenantIsolationOnLineLookup(): void
     {
         [$client, $em] = $this->seed();

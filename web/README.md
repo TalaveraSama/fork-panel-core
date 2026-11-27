@@ -5,9 +5,11 @@ Original Vue 3 + TypeScript admin shell for Fork Panel Core.
 ## Implemented
 
 - JWT login and session bootstrap.
+- AdminLTE 3 shell with sidebar, cards, responsive tables and pagination.
 - Dashboard (lines/streams counts, recent streams).
-- Lines: list, create, enable/disable, connection limit, delete.
-- Streams: list, create, enable/disable, delete.
+- Lines: paginated list (15/page), create, owner/bouquet assignment, enable/disable, delete.
+- Streams: paginated list (15/page), create, enable/disable, delete.
+- Users: admin list with search and pagination.
 - Movies: catalog cards, metadata, S3/HTTP sources and player.
 - Series: series list, episode management and episode playback.
 - EPG: XMLTV import, channel/programme browser.

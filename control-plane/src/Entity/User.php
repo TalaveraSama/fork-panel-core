@@ -108,6 +108,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->creditCents;
     }
 
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
     public function setCreditCents(int $cents): void
     {
         $this->creditCents = max(0, $cents);

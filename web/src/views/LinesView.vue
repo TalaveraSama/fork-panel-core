@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api, type Bouquet, type Line, type Reseller } from '../services/api'
+import Pagination from '../components/Pagination.vue'
 
 const lines = ref<Line[]>([])
 const resellers = ref<Reseller[]>([])
@@ -10,6 +11,9 @@ const lineBouquetIds = ref<string[]>([])
 const loading = ref(true)
 const error = ref('')
 const showForm = ref(false)
+const page = ref(1)
+const total = ref(0)
+const perPage = 15
 const createdSecret = ref<{ username: string; secret: string } | null>(null)
 const form = reactive({
   username: '',
@@ -24,7 +28,9 @@ const activeCount = computed(() => lines.value.filter((line) => line.status === 
 async function load(): Promise<void> {
   loading.value = true
   try {
-    lines.value = (await api.lines()).data
+    const response = await api.lines(page.value, perPage)
+    lines.value = response.data
+    total.value = response.meta.total
     try {
       resellers.value = (await api.resellers()).data
     } catch {
@@ -35,6 +41,11 @@ async function load(): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+function changePage(next: number): void {
+  page.value = next
+  void load()
 }
 
 async function create(): Promise<void> {
@@ -176,6 +187,7 @@ onMounted(load)
           </tr>
         </tbody>
       </table>
+      <Pagination :page="page" :total="total" :per-page="perPage" @update:page="changePage" />
     </div>
 
     <div v-if="bouquetLine" class="card">

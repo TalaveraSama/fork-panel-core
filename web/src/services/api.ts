@@ -172,13 +172,19 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
   me: () => request<User>('/api/v1/auth/me'),
-  lines: () => request<{ data: Line[]; meta: { total: number } }>('/api/v1/lines?per_page=100'),
+  lines: (page = 1, perPage = 100) =>
+    request<{ data: Line[]; meta: { page: number; per_page: number; total: number } }>(
+      `/api/v1/lines?page=${page}&per_page=${perPage}`,
+    ),
   createLine: (body: Record<string, unknown>) =>
     request<Line & { secret: string }>('/api/v1/lines', { method: 'POST', body: JSON.stringify(body) }),
   updateLine: (id: string, body: Record<string, unknown>) =>
     request<Line>(`/api/v1/lines/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteLine: (id: string) => request<void>(`/api/v1/lines/${id}`, { method: 'DELETE' }),
-  streams: () => request<{ data: Stream[]; meta: { total: number } }>('/api/v1/streams?per_page=100'),
+  streams: (page = 1, perPage = 100) =>
+    request<{ data: Stream[]; meta: { page: number; per_page: number; total: number } }>(
+      `/api/v1/streams?page=${page}&per_page=${perPage}`,
+    ),
   createStream: (body: Record<string, unknown>) =>
     request<Stream>('/api/v1/streams', { method: 'POST', body: JSON.stringify(body) }),
   updateStream: (id: string, body: Record<string, unknown>) =>
@@ -276,4 +282,8 @@ export const api = {
     ),
   scanLibrary: (body: Record<string, unknown>) =>
     request<{ data: LibraryScanResult }>('/api/v1/library/scan', { method: 'POST', body: JSON.stringify(body) }),
+  users: (page = 1, perPage = 100, q = '') =>
+    request<{ data: Array<{ id: string; email: string; role: string; enabled: boolean; credit_cents: number; created_at: string }>; meta: { page: number; per_page: number; total: number } }>(
+      `/api/v1/users?page=${page}&per_page=${perPage}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    ),
 }

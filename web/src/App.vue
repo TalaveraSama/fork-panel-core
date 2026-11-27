@@ -8,6 +8,7 @@ const route = useRoute()
 const router = useRouter()
 
 const publicRoute = computed(() => Boolean(route.meta.public))
+const canManage = computed(() => ['owner', 'admin'].includes(auth.user?.role ?? ''))
 const pageTitle = computed(() => {
   const titles: Record<string, string> = {
     dashboard: 'Dashboard',
@@ -21,11 +22,21 @@ const pageTitle = computed(() => {
     resellers: 'Resellers',
     billing: 'Billing',
     library: 'Library',
+    users: 'Users',
     settings: 'Settings',
     player: 'Test player',
   }
   return titles[String(route.name)] ?? 'Panel'
 })
+
+function isActive(path: string): boolean {
+  if (path === '/') return route.path === '/'
+  return route.path === path || route.path.startsWith(path + '/')
+}
+
+function toggleSidebar(): void {
+  document.body.classList.toggle('sidebar-collapse')
+}
 
 function logout(): void {
   auth.logout()
@@ -36,52 +47,135 @@ function logout(): void {
 <template>
   <router-view v-if="publicRoute" />
 
-  <div v-else class="shell">
-    <aside class="sidebar">
-      <div class="brand">
+  <div v-else class="wrapper">
+    <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+      <ul class="navbar-nav">
+        <li class="nav-item">
+          <a class="nav-link" href="#" role="button" @click.prevent="toggleSidebar"><i class="fas fa-bars"></i></a>
+        </li>
+        <li class="nav-item d-none d-sm-inline-block">
+          <router-link to="/" class="nav-link">Home</router-link>
+        </li>
+      </ul>
+      <ul class="navbar-nav ml-auto align-items-center">
+        <li class="nav-item d-none d-md-inline-block">
+          <span class="nav-link text-muted">tenant {{ auth.user?.tenant?.slice(0, 8) }}</span>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link btn btn-link" @click="logout"><i class="fas fa-sign-out-alt mr-1"></i> Sign out</button>
+        </li>
+      </ul>
+    </nav>
+
+    <aside class="main-sidebar sidebar-dark-primary elevation-4">
+      <router-link to="/" class="brand-link">
         <span class="brand-mark">F</span>
-        <div>
-          <strong>Fork Panel</strong>
-          <small>Core</small>
-        </div>
-      </div>
+        <span class="brand-text font-weight-light">Fork Panel <b>CORE</b></span>
+      </router-link>
 
-      <nav class="nav">
-        <router-link to="/" class="nav-link">Dashboard</router-link>
-        <router-link to="/lines" class="nav-link">Lines</router-link>
-        <router-link to="/streams" class="nav-link">Streams</router-link>
-        <router-link to="/movies" class="nav-link">Movies</router-link>
-        <router-link to="/series" class="nav-link">Series</router-link>
-        <router-link to="/epg" class="nav-link">EPG</router-link>
-        <router-link to="/bouquets" class="nav-link">Bouquets</router-link>
-        <router-link v-if="['owner', 'admin'].includes(auth.user?.role ?? '')" to="/resellers" class="nav-link">Resellers</router-link>
-        <router-link v-if="['owner', 'admin'].includes(auth.user?.role ?? '')" to="/billing" class="nav-link">Billing</router-link>
-        <router-link v-if="['owner', 'admin'].includes(auth.user?.role ?? '')" to="/library" class="nav-link">Library</router-link>
-        <router-link v-if="['owner', 'admin'].includes(auth.user?.role ?? '')" to="/settings" class="nav-link">Settings</router-link>
-      </nav>
-
-      <div class="sidebar-footer">
-        <div class="user">
-          <span class="avatar">{{ auth.user?.email?.[0]?.toUpperCase() ?? '?' }}</span>
-          <div class="user-meta">
-            <strong>{{ auth.user?.email }}</strong>
-            <small>{{ auth.user?.role }}</small>
+      <div class="sidebar">
+        <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+          <div class="image">
+            <span class="avatar">{{ auth.user?.email?.[0]?.toUpperCase() ?? '?' }}</span>
+          </div>
+          <div class="info">
+            <span class="d-block">{{ auth.user?.email }}</span>
+            <small class="text-muted text-uppercase">{{ auth.user?.role }}</small>
           </div>
         </div>
-        <button class="link-button" @click="logout">Sign out</button>
+
+        <nav class="mt-2">
+          <ul class="nav nav-pills nav-sidebar flex-column" role="menu">
+            <li class="nav-item">
+              <router-link to="/" class="nav-link" :class="{ active: isActive('/') }">
+                <i class="nav-icon fas fa-tachometer-alt"></i><p>Dashboard</p>
+              </router-link>
+            </li>
+            <li class="nav-item">
+              <router-link to="/lines" class="nav-link" :class="{ active: isActive('/lines') }">
+                <i class="nav-icon fas fa-user-tag"></i><p>Lines</p>
+              </router-link>
+            </li>
+            <li class="nav-item">
+              <router-link to="/streams" class="nav-link" :class="{ active: isActive('/streams') }">
+                <i class="nav-icon fas fa-broadcast-tower"></i><p>Streams</p>
+              </router-link>
+            </li>
+            <li class="nav-item">
+              <router-link to="/movies" class="nav-link" :class="{ active: isActive('/movies') }">
+                <i class="nav-icon fas fa-film"></i><p>Movies</p>
+              </router-link>
+            </li>
+            <li class="nav-item">
+              <router-link to="/series" class="nav-link" :class="{ active: isActive('/series') }">
+                <i class="nav-icon fas fa-tv"></i><p>Series</p>
+              </router-link>
+            </li>
+            <li class="nav-item">
+              <router-link to="/epg" class="nav-link" :class="{ active: isActive('/epg') }">
+                <i class="nav-icon fas fa-calendar-alt"></i><p>EPG</p>
+              </router-link>
+            </li>
+            <li class="nav-item">
+              <router-link to="/bouquets" class="nav-link" :class="{ active: isActive('/bouquets') }">
+                <i class="nav-icon fas fa-layer-group"></i><p>Bouquets</p>
+              </router-link>
+            </li>
+            <li v-if="canManage" class="nav-item">
+              <router-link to="/resellers" class="nav-link" :class="{ active: isActive('/resellers') }">
+                <i class="nav-icon fas fa-users"></i><p>Resellers</p>
+              </router-link>
+            </li>
+            <li v-if="canManage" class="nav-item">
+              <router-link to="/billing" class="nav-link" :class="{ active: isActive('/billing') }">
+                <i class="nav-icon fas fa-file-invoice-dollar"></i><p>Billing</p>
+              </router-link>
+            </li>
+            <li v-if="canManage" class="nav-item">
+              <router-link to="/library" class="nav-link" :class="{ active: isActive('/library') }">
+                <i class="nav-icon fas fa-folder-open"></i><p>Library</p>
+              </router-link>
+            </li>
+            <li v-if="canManage" class="nav-item">
+              <router-link to="/users" class="nav-link" :class="{ active: isActive('/users') }">
+                <i class="nav-icon fas fa-user-cog"></i><p>Users</p>
+              </router-link>
+            </li>
+            <li v-if="canManage" class="nav-item">
+              <router-link to="/settings" class="nav-link" :class="{ active: isActive('/settings') }">
+                <i class="nav-icon fas fa-cogs"></i><p>Settings</p>
+              </router-link>
+            </li>
+          </ul>
+        </nav>
       </div>
     </aside>
 
-    <main class="main">
-      <header class="topbar">
-        <div>
-          <p class="eyebrow">Control plane</p>
-          <h1>{{ pageTitle }}</h1>
+    <div class="content-wrapper">
+      <section class="content-header">
+        <div class="container-fluid">
+          <div class="row mb-2">
+            <div class="col-sm-6"><h1>{{ pageTitle }}</h1></div>
+            <div class="col-sm-6">
+              <ol class="breadcrumb float-sm-right">
+                <li class="breadcrumb-item"><router-link to="/">Home</router-link></li>
+                <li class="breadcrumb-item active">{{ pageTitle }}</li>
+              </ol>
+            </div>
+          </div>
         </div>
-        <span class="pill">tenant {{ auth.user?.tenant?.slice(0, 8) }}</span>
-      </header>
+      </section>
 
-      <router-view />
-    </main>
+      <section class="content">
+        <div class="container-fluid">
+          <router-view />
+        </div>
+      </section>
+    </div>
+
+    <footer class="main-footer">
+      <div class="float-right d-none d-sm-inline">Original clean-room panel</div>
+      <strong>Fork Panel Core</strong>
+    </footer>
   </div>
 </template>
