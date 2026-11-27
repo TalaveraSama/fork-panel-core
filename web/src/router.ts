@@ -1,0 +1,43 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { createPinia } from 'pinia'
+import { useAuthStore } from './stores/auth'
+import LoginView from './views/LoginView.vue'
+import DashboardView from './views/DashboardView.vue'
+import LinesView from './views/LinesView.vue'
+import StreamsView from './views/StreamsView.vue'
+import PlayerView from './views/PlayerView.vue'
+
+export const pinia = createPinia()
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
+    { path: '/', name: 'dashboard', component: DashboardView },
+    { path: '/lines', name: 'lines', component: LinesView },
+    { path: '/streams', name: 'streams', component: StreamsView },
+    { path: '/streams/:id/player', name: 'player', component: PlayerView, props: true },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore(pinia)
+
+  if (to.meta.public) {
+    return true
+  }
+  if (!auth.isAuthenticated) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if (!auth.user) {
+    try {
+      await auth.loadUser()
+    } catch {
+      auth.logout()
+      return { name: 'login' }
+    }
+  }
+
+  return true
+})

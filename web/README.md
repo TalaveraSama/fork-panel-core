@@ -1,13 +1,37 @@
-# Web panel (Phase 2)
+# Web panel
 
-The admin, reseller and subscriber UI will live here as a Vue 3 + TypeScript
-application generated against `api/openapi.yaml`.
+Original Vue 3 + TypeScript admin shell for Fork Panel Core.
 
-Planned stack:
+## Implemented
 
-- Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS.
-- OpenAPI-generated API client (`openapi-typescript` + `openapi-fetch`).
-- Playwright end-to-end tests and Vitest unit tests.
-- No code or design assets copied from another panel.
+- JWT login and session bootstrap.
+- Dashboard (lines/streams counts, recent streams).
+- Lines: list, create, enable/disable, connection limit, delete.
+- Streams: list, create, enable/disable, delete.
+- Player: select a line, request a signed grant, play HLS with hls.js.
+- Docker image with nginx reverse proxy for `/api` and `/v1`.
 
-Until Phase 2, the control-plane API is the integration surface.
+## Development
+
+The Symfony API must be on `http://127.0.0.1:8080`.
+
+```bash
+npm install
+npm run dev
+```
+
+Vite proxies `/api` to the control plane. The player calls the gateway URL from
+`STREAM_GATEWAY_PUBLIC_URL`; the Go data plane allows CORS for media GETs.
+
+## Build
+
+```bash
+npm run build
+```
+
+## Roadmap
+
+- Reseller and subscriber role views.
+- Category/EPG/VOD management screens.
+- Audit log and billing screens.
+- Playwright end-to-end suite in CI.

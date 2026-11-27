@@ -1,0 +1,85 @@
+const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+
+export interface User {
+  id: string
+  email: string
+  role: string
+  tenant: string
+}
+
+export interface Line {
+  id: string
+  username: string
+  max_connections: number
+  expires_at: string | null
+  status: 'active' | 'expired' | 'disabled'
+  created_at: string
+}
+
+export interface Stream {
+  id: string
+  name: string
+  kind: 'live' | 'movie' | 'series'
+  source_url: string
+  enabled: boolean
+  created_at: string
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly payload: unknown = null,
+  ) {
+    super(message)
+  }
+}
+
+function token(): string | null {
+  return localStorage.getItem('fpc_token')
+}
+
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers)
+  headers.set('Accept', 'application/json')
+  if (options.body) headers.set('Content-Type', 'application/json')
+  const bearer = token()
+  if (bearer) headers.set('Authorization', `Bearer ${bearer}`)
+
+  const response = await fetch(`${API_BASE}${path}`, { ...options, headers })
+  const text = await response.text()
+  const payload = text ? JSON.parse(text) : null
+
+  if (!response.ok) {
+    if (response.status === 401) localStorage.removeItem('fpc_token')
+    throw new ApiError(payload?.detail ?? 'Request failed', response.status, payload)
+  }
+
+  return payload as T
+}
+
+export const api = {
+  login: (email: string, password: string) =>
+    request<{ access_token: string; expires_in: number; token_type: string }>('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+  me: () => request<User>('/api/v1/auth/me'),
+  lines: () => request<{ data: Line[]; meta: { total: number } }>('/api/v1/lines?per_page=100'),
+  createLine: (body: Record<string, unknown>) =>
+    request<Line & { secret: string }>('/api/v1/lines', { method: 'POST', body: JSON.stringify(body) }),
+  updateLine: (id: string, body: Record<string, unknown>) =>
+    request<Line>(`/api/v1/lines/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteLine: (id: string) => request<void>(`/api/v1/lines/${id}`, { method: 'DELETE' }),
+  streams: () => request<{ data: Stream[]; meta: { total: number } }>('/api/v1/streams?per_page=100'),
+  createStream: (body: Record<string, unknown>) =>
+    request<Stream>('/api/v1/streams', { method: 'POST', body: JSON.stringify(body) }),
+  updateStream: (id: string, body: Record<string, unknown>) =>
+    request<Stream>(`/api/v1/streams/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteStream: (id: string) => request<void>(`/api/v1/streams/${id}`, { method: 'DELETE' }),
+  grant: (streamId: string, lineId: string) =>
+    request<{ url: string; expires_at: string; session_id: string }>(`/api/v1/streams/${streamId}/grants`, {
+      method: 'POST',
+      body: JSON.stringify({ line_id: lineId }),
+    }),
+}

@@ -84,6 +84,15 @@ services:
     volumes:
       - gateway-cache:/var/cache/fork-panel
 
+  web:
+    build:
+      context: ./web
+    ports:
+      - "3000:80"
+    depends_on:
+      - control-plane
+      - data-plane
+
 volumes:
   postgres-data:
   redis-data:

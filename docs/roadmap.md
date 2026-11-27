@@ -19,7 +19,8 @@
 - [x] Xtream adapter: login, live/VOD, M3U, XMLTV, `/live`, `/movie`
 - [x] Contract tests for player_api/get.php/live redirect
 - [ ] Categories, EPG and series compatibility
-- [ ] Vue 3 panel shell
+- [x] Vue 3 admin shell: login, dashboard, lines, streams, player
+- [ ] Reseller/subscriber views
 
 ## Phase 2 — Data plane and panel
 

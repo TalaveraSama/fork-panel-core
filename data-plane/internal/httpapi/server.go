@@ -129,6 +129,13 @@ func (s *Server) withRequestID(next http.Handler) http.Handler {
 			requestID = time.Now().UTC().Format("20060102T150405.000000000")
 		}
 		w.Header().Set("X-Request-ID", requestID)
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Range, Content-Type")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		next.ServeHTTP(w, r)
 	})
 }

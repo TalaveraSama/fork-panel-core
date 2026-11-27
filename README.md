@@ -55,13 +55,14 @@ See [docs/architecture.md](docs/architecture.md), the
 - Signed streaming grants (`POST /api/v1/streams/{id}/grants`) compatible with
   the Go data plane.
 - Xtream adapter: `player_api.php`, `get.php`, `xmltv.php`, `/live` and `/movie`.
+- Vue 3 panel shell: login, dashboard, lines, streams and signed-grant player.
 - Go data plane: HLS playlist rewrite, single-flight segment cache, Range,
   SSRF allow-list, metrics.
 - PostgreSQL schema migration, SQLite test profile, Docker Compose and CI.
 
 ## Not implemented yet
 
-- Vue 3 admin/reseller/subscriber panel.
+- Reseller and subscriber-specific UI (admin/owner shell is done).
 - VOD/series detail, categories, EPG, bouquets, billing and resellers.
 - S3/MinIO storage integration.
 - Production ingress (TLS, rate limiting), HA and load tests.
@@ -74,15 +75,29 @@ Requirements: Docker 24+, Docker Compose v2, Go 1.24+ (for host tests).
 ```bash
 cp .env.example .env
 docker compose up -d --build
-curl http://localhost:8080/healthz
-curl http://localhost:8081/healthz
+docker compose exec control-plane php bin/console doctrine:migrations:migrate --no-interaction
+docker compose exec control-plane php bin/console app:create-admin owner@example.com 'change-this-password' 'Demo' demo
 ```
+
+Open:
+
+- panel: http://localhost:3000
+- control plane: http://localhost:8080/healthz
+- data plane: http://localhost:8081/healthz
 
 Go tests:
 
 ```bash
 cd data-plane
 go test ./...
+```
+
+Vue development (with Symfony on :8080):
+
+```bash
+cd web
+npm install
+npm run dev
 ```
 
 PHP syntax checks (no dependencies needed):
