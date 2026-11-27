@@ -49,6 +49,8 @@
 - [x] Encrypted-at-rest backup script and systemd timer
 - [x] HA topology blueprint
 - [x] k6 control-plane and data-plane load tests
+- [x] Legacy import command (dry-run + users/lines/streams/bouquets)
+- [ ] Executed production migration and cutover
 - [ ] Deployed TLS with real certificates
 - [ ] Backup restore drill and HA failover drill
 - [ ] Measured capacity at target concurrency

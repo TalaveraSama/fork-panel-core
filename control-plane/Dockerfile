@@ -11,7 +11,7 @@ RUN composer dump-autoload --no-dev --classmap-authoritative
 FROM php:8.3-cli-alpine
 
 RUN apk add --no-cache postgresql-dev icu-dev \
-    && docker-php-ext-install pdo_pgsql intl
+    && docker-php-ext-install pdo_pgsql pdo_mysql intl
 
 WORKDIR /app
 COPY --from=vendor /app /app

@@ -1,5 +1,11 @@
 # Operations and production readiness
 
+## Data migration
+
+See [migration.md](migration.md). Run `app:import-legacy` with `--dry-run` on a
+restored copy first. Never delete the legacy database before the new panel has
+run cleanly through the agreed observation window.
+
 ## TLS
 
 Use the nginx config in `deploy/nginx/fork-panel-core.conf` behind a public

@@ -63,6 +63,7 @@ See [docs/architecture.md](docs/architecture.md), the
 - Bouquets: tenant groups with ordered stream membership.
 - Resellers: role, prepaid credit and append-only wallet ledger.
 - Billing: plans, draft invoices and wallet-charged payments.
+- Legacy migration: `app:import-legacy` for users, lines, streams and bouquets.
 - Operations assets: production nginx TLS/rate-limit config, backup script +
   systemd timer, HA blueprint and k6 load tests.
 - Go data plane: HLS playlist rewrite, single-flight segment cache, Range,
@@ -75,7 +76,7 @@ See [docs/architecture.md](docs/architecture.md), the
 - Reseller-owned lines and line-bouquet assignment.
 - Deployed TLS, backup drills, HA failover and capacity certification (the
   configs/scripts exist, but production execution is still pending).
-- Data migration from the legacy panel.
+- Executed production data migration/cutover (the import command exists).
 
 ## Quick start (development)
 

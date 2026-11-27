@@ -108,6 +108,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->creditCents;
     }
 
+    public function setCreditCents(int $cents): void
+    {
+        $this->creditCents = max(0, $cents);
+    }
+
     public function addCredit(int $cents): void
     {
         if ($cents <= 0) {
