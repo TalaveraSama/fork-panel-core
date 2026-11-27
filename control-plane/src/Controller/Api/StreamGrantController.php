@@ -24,6 +24,28 @@ final class StreamGrantController
     ) {
     }
 
+    #[Route('/api/v1/streams/{id}/test-grant', name: 'api_stream_test_grant', methods: ['POST'])]
+    public function test(string $id): JsonResponse
+    {
+        $user = $this->security->getUser();
+        if (!$user instanceof User) {
+            return $this->problem(Response::HTTP_UNAUTHORIZED, 'Authentication required.');
+        }
+        if (!$this->security->isGranted('ROLE_ADMIN')) {
+            return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
+        }
+
+        $stream = $this->findStream($id, $user);
+        if ($stream === null) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Stream not found.');
+        }
+        if (!$stream->enabled()) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Stream is disabled.');
+        }
+
+        return new JsonResponse($this->grants->issueTest($stream), Response::HTTP_CREATED);
+    }
+
     #[Route('/api/v1/streams/{id}/grants', name: 'api_stream_grant', methods: ['POST'])]
     public function create(string $id, Request $request): JsonResponse
     {
@@ -32,13 +54,8 @@ final class StreamGrantController
             return $this->problem(Response::HTTP_UNAUTHORIZED, 'Authentication required.');
         }
 
-        try {
-            $stream = $this->em->find(Stream::class, \Symfony\Component\Uid\Uuid::fromString($id));
-        } catch (\InvalidArgumentException) {
-            return $this->problem(Response::HTTP_NOT_FOUND, 'Stream not found.');
-        }
-
-        if (!$stream instanceof Stream || !$stream->tenant()->id()->equals($user->tenant()->id())) {
+        $stream = $this->findStream($id, $user);
+        if ($stream === null) {
             return $this->problem(Response::HTTP_NOT_FOUND, 'Stream not found.');
         }
         if (!$stream->enabled()) {
@@ -65,6 +82,17 @@ final class StreamGrantController
         }
 
         return new JsonResponse($this->grants->issue($stream, $line), Response::HTTP_CREATED);
+    }
+
+    private function findStream(string $id, User $user): ?Stream
+    {
+        try {
+            $stream = $this->em->find(Stream::class, \Symfony\Component\Uid\Uuid::fromString($id));
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+
+        return $stream instanceof Stream && $stream->tenant()->id()->equals($user->tenant()->id()) ? $stream : null;
     }
 
     private function problem(int $status, string $detail): JsonResponse

@@ -75,6 +75,27 @@ final class EpisodeController
         return new JsonResponse($this->present($episode), Response::HTTP_CREATED);
     }
 
+    #[Route('/api/v1/episodes/{id}/test-grant', name: 'api_episodes_test_grant', methods: ['POST'])]
+    public function testGrant(string $id): JsonResponse
+    {
+        if (!$this->security->isGranted('ROLE_ADMIN')) {
+            return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
+        }
+
+        $episode = $this->find($id);
+        if ($episode === null) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Episode not found.');
+        }
+        if (!$episode->enabled()) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Episode is disabled.');
+        }
+
+        return new JsonResponse(
+            $this->grants->issueTest($episode->stream(), $episode->sourceUrl()),
+            Response::HTTP_CREATED
+        );
+    }
+
     #[Route('/api/v1/episodes/{id}/grants', name: 'api_episodes_grant', methods: ['POST'])]
     public function grant(string $id, Request $request): JsonResponse
     {

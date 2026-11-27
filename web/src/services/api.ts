@@ -169,6 +169,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ line_id: lineId }),
     }),
+  testGrant: (streamId: string) =>
+    request<{ url: string; expires_at: string; session_id: string }>(`/api/v1/streams/${streamId}/test-grant`, {
+      method: 'POST',
+    }),
+  testEpisodeGrant: (episodeId: string) =>
+    request<{ url: string; expires_at: string; session_id: string }>(`/api/v1/episodes/${episodeId}/test-grant`, {
+      method: 'POST',
+    }),
   episodes: (streamId: string) =>
     request<{ data: Episode[] }>(`/api/v1/streams/${streamId}/episodes`),
   createEpisode: (streamId: string, body: Record<string, unknown>) =>

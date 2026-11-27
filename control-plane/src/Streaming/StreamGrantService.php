@@ -32,6 +32,21 @@ final class StreamGrantService
     }
 
     /**
+     * Panel-owned test player grant. It does not consume a customer line.
+     *
+     * @return array{url: string, expires_at: string, session_id: string}
+     */
+    public function issueTest(Stream $stream, ?string $source = null): array
+    {
+        return $this->issueForLine(
+            $stream,
+            '00000000-0000-0000-0000-000000000000',
+            $source ?? $stream->sourceUrl(),
+            true
+        );
+    }
+
+    /**
      * @return array{url: string, expires_at: string, session_id: string}
      */
     public function issue(Stream $stream, Line $line): array
@@ -45,6 +60,14 @@ final class StreamGrantService
      * @return array{url: string, expires_at: string, session_id: string}
      */
     public function issueSource(Stream $stream, Line $line, string $source): array
+    {
+        return $this->issueForLine($stream, $line->id()->toRfc4122(), $source, false);
+    }
+
+    /**
+     * @return array{url: string, expires_at: string, session_id: string}
+     */
+    private function issueForLine(Stream $stream, string $lineId, string $source, bool $isTest): array
     {
         $sessionId = Uuid::v7()->toRfc4122();
         $expiresAt = time() + $this->ttl;
@@ -65,12 +88,15 @@ final class StreamGrantService
 
         $claims = [
             'stream_id' => $stream->id()->toRfc4122(),
-            'line_id' => $line->id()->toRfc4122(),
+            'line_id' => $lineId,
             'session_id' => $sessionId,
             'url' => $mediaUrl,
             'scope' => 'playlist',
             'exp' => $expiresAt,
         ];
+        if ($isTest) {
+            $claims['test'] = true;
+        }
 
         $body = self::base64Url(json_encode($claims, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
         $signature = self::base64Url(hash_hmac('sha256', $body, $this->secret, true));

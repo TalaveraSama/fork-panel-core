@@ -158,6 +158,11 @@ final class AuthAndLinesTest extends WebTestCase
         $grant = json_decode((string) $client->getResponse()->getContent(), true);
         self::assertStringContainsString('/v1/playlists/', $grant['url']);
         self::assertArrayHasKey('session_id', $grant);
+
+        $client->request('POST', '/api/v1/streams/' . $stream['id'] . '/test-grant', [], [], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $testGrant = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertStringContainsString('/v1/playlists/', $testGrant['url']);
     }
 
     public function testXtreamCompatibilityAdapter(): void

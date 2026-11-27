@@ -2,12 +2,10 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import Hls from 'hls.js'
-import { api, type Line, type Stream } from '../services/api'
+import { api, type Stream } from '../services/api'
 
 const route = useRoute()
 const stream = ref<Stream | null>(null)
-const lines = ref<Line[]>([])
-const lineId = ref('')
 const video = ref<HTMLVideoElement | null>(null)
 const loading = ref(true)
 const playing = ref(false)
@@ -18,10 +16,8 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
-    const [streamsResponse, linesResponse] = await Promise.all([api.streams(), api.lines()])
+    const streamsResponse = await api.streams()
     stream.value = streamsResponse.data.find((item) => item.id === route.params.id) ?? null
-    lines.value = linesResponse.data.filter((line) => line.status === 'active')
-    lineId.value = lines.value[0]?.id ?? ''
     if (!stream.value) error.value = 'Stream not found'
   } catch (exception) {
     error.value = exception instanceof Error ? exception.message : 'Failed to load'
@@ -31,8 +27,8 @@ async function load(): Promise<void> {
 }
 
 async function play(): Promise<void> {
-  if (!stream.value || !lineId.value) {
-    error.value = 'Select an active line.'
+  if (!stream.value) {
+    error.value = 'Stream not found.'
     return
   }
   error.value = ''
@@ -40,8 +36,8 @@ async function play(): Promise<void> {
   try {
     const episodeId = typeof route.query.episode === 'string' ? route.query.episode : ''
     const grant = episodeId
-      ? await api.episodeGrant(episodeId, lineId.value)
-      : await api.grant(stream.value.id, lineId.value)
+      ? await api.testEpisodeGrant(episodeId)
+      : await api.testGrant(stream.value.id)
     await nextTick()
     const element = video.value
     if (!element) return
@@ -99,19 +95,13 @@ onBeforeUnmount(destroy)
       <div class="card-head">
         <div>
           <h2>{{ stream?.name ?? 'Player' }}</h2>
-          <p class="muted">{{ stream?.kind }} · signed grant, no origin URL exposed</p>
+          <p class="muted">{{ stream?.kind }} · internal test player · panel-owned grant, no client line</p>
         </div>
         <router-link to="/streams" class="link-button">Back to streams</router-link>
       </div>
 
       <div class="player-controls">
-        <label>
-          Line
-          <select v-model="lineId">
-            <option v-for="line in lines" :key="line.id" :value="line.id">{{ line.username }}</option>
-          </select>
-        </label>
-        <button class="primary" :disabled="loading || !lineId" @click="play">Play</button>
+        <button class="primary" :disabled="loading" @click="play">Play</button>
         <button class="secondary" :disabled="!playing" @click="destroy">Stop</button>
       </div>
 

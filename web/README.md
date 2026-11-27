@@ -14,7 +14,8 @@ Original Vue 3 + TypeScript admin shell for Fork Panel Core.
 - Bouquets: create and curate stream groups.
 - Resellers (owner/admin): create, credit/debit and inspect wallet ledger.
 - Billing (owner/admin): plans, invoices and wallet-charged payments.
-- Player: select a line, request a signed grant, play HLS with hls.js.
+- Player: panel-owned test player; issues an internal test grant without
+  consuming a client line.
 - Docker image with nginx reverse proxy for `/api` and `/v1`.
 
 ## Development
