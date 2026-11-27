@@ -396,6 +396,53 @@ XML;
         self::assertCount(2, $wallet['transactions']);
     }
 
+    public function testPlanInvoiceAndPayment(): void
+    {
+        [$client] = $this->seed();
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token']];
+
+        $client->jsonRequest('POST', '/api/v1/resellers', [
+            'email' => 'billing@example.com',
+            'password' => 'billing-secret-123',
+        ], $headers);
+        $reseller = json_decode((string) $client->getResponse()->getContent(), true);
+        $client->jsonRequest('POST', '/api/v1/resellers/' . $reseller['id'] . '/credit', [
+            'amount_cents' => 1000,
+        ], $headers);
+
+        $client->jsonRequest('POST', '/api/v1/plans', [
+            'name' => 'Monthly',
+            'price_cents' => 500,
+            'duration_days' => 30,
+            'max_connections' => 2,
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $plan = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $client->jsonRequest('POST', '/api/v1/invoices', [
+            'reseller_id' => $reseller['id'],
+            'plan_id' => $plan['id'],
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $invoice = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('draft', $invoice['status']);
+
+        $client->request('POST', '/api/v1/invoices/' . $invoice['id'] . '/pay', [], [], $headers);
+        self::assertResponseIsSuccessful();
+        $paid = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('paid', $paid['status']);
+
+        $client->request('GET', '/api/v1/resellers/' . $reseller['id'] . '/wallet', [], [], $headers);
+        $wallet = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(500, $wallet['balance_cents']);
+        self::assertCount(2, $wallet['transactions']);
+    }
+
     public function testTenantIsolationOnLineLookup(): void
     {
         [$client, $em] = $this->seed();

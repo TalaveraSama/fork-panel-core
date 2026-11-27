@@ -62,6 +62,7 @@ See [docs/architecture.md](docs/architecture.md), the
 - EPG: XMLTV import, channel/programme APIs and player XMLTV export.
 - Bouquets: tenant groups with ordered stream membership.
 - Resellers: role, prepaid credit and append-only wallet ledger.
+- Billing: plans, draft invoices and wallet-charged payments.
 - Operations assets: production nginx TLS/rate-limit config, backup script +
   systemd timer, HA blueprint and k6 load tests.
 - Go data plane: HLS playlist rewrite, single-flight segment cache, Range,
@@ -70,7 +71,7 @@ See [docs/architecture.md](docs/architecture.md), the
 
 ## Not implemented yet
 
-- Billing invoices, plans, tax and automatic charging.
+- Tax, renewals, PDF invoices and payment providers.
 - Reseller-owned lines and line-bouquet assignment.
 - Deployed TLS, backup drills, HA failover and capacity certification (the
   configs/scripts exist, but production execution is still pending).

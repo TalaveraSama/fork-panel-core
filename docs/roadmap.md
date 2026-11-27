@@ -39,7 +39,9 @@
 - [x] Bouquets with ordered stream membership
 - [ ] Categories and line-bouquet assignment
 - [x] Reseller prepaid credit + wallet ledger
-- [ ] Invoices, plans and automatic charging
+- [x] Plans, draft invoices and wallet-charged payments
+- [ ] Tax, renewals, PDF invoices and payment providers
+- [ ] Reseller-owned lines
 
 ## Phase 4 — Scale and operations
 

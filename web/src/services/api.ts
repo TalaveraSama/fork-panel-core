@@ -88,6 +88,28 @@ export interface ResellerWallet {
   }>
 }
 
+export interface Plan {
+  id: string
+  name: string
+  price_cents: number
+  duration_days: number
+  max_connections: number
+  enabled: boolean
+}
+
+export interface Invoice {
+  id: string
+  reseller_id: string
+  reseller_email: string
+  plan_id: string | null
+  plan_name: string | null
+  amount_cents: number
+  status: 'draft' | 'paid' | string
+  due_at: string
+  paid_at: string | null
+  created_at: string
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -194,4 +216,14 @@ export const api = {
       body: JSON.stringify({ amount_cents: amountCents, description }),
     }),
   resellerWallet: (id: string) => request<ResellerWallet>(`/api/v1/resellers/${id}/wallet`),
+  plans: () => request<{ data: Plan[] }>('/api/v1/plans'),
+  createPlan: (body: Record<string, unknown>) =>
+    request<Plan>('/api/v1/plans', { method: 'POST', body: JSON.stringify(body) }),
+  invoices: () => request<{ data: Invoice[] }>('/api/v1/invoices'),
+  createInvoice: (resellerId: string, planId: string) =>
+    request<Invoice>('/api/v1/invoices', {
+      method: 'POST',
+      body: JSON.stringify({ reseller_id: resellerId, plan_id: planId }),
+    }),
+  payInvoice: (id: string) => request<Invoice>(`/api/v1/invoices/${id}/pay`, { method: 'POST' }),
 }
