@@ -2,6 +2,7 @@
 .env
 .env.local
 *.local
+!control-plane/.env
 
 # Go
 data-plane/bin/

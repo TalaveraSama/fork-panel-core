@@ -2,9 +2,6 @@ services:
     _defaults:
         autowire: true
         autoconfigure: true
-        bind:
-            string $streamGrantSecret: '%env(STREAM_GRANT_SECRET)%'
-            string $streamGatewayUrl: '%env(STREAM_GATEWAY_URL)%'
 
     App\:
         resource: '../src/'
