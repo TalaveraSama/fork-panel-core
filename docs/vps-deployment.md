@@ -49,10 +49,12 @@ in front of it and use the edge config in `deploy/nginx/` before production.
 A trusted certificate requires a domain:
 
 1. Create DNS `A panel.example.com -> 81.181.198.198`.
-2. `certbot certonly --webroot -w /var/www/certbot -d panel.example.com`.
-3. Replace the self-signed paths in the 443 server and set `server_name`.
-4. Reload nginx; optionally redirect HTTP to HTTPS after clients move.
-5. Do not enable HSTS until the trusted certificate is verified.
+2. `apt install certbot`.
+3. `mkdir -p /var/www/certbot` (the ACME route is already in nginx).
+4. `certbot certonly --webroot -w /var/www/certbot -d panel.example.com`.
+5. Replace the self-signed paths in the 443 server and set `server_name`.
+6. Reload nginx; optionally redirect HTTP to HTTPS after clients move.
+7. Do not enable HSTS until the trusted certificate is verified.
 
 Without a domain, a public CA cannot issue a trusted certificate for the raw IP.
 Self-signed HTTPS is useful for the admin panel but must not be forced on IPTV
