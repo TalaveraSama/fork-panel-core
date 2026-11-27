@@ -20,5 +20,5 @@ services:
     App\Streaming\StreamGrantService:
         arguments:
             $secret: '%env(STREAM_GRANT_SECRET)%'
-            $gatewayUrl: '%env(STREAM_GATEWAY_URL)%'
+            $gatewayUrl: '%env(STREAM_GATEWAY_PUBLIC_URL)%'
             $ttl: '%env(int:STREAM_GRANT_TTL)%'

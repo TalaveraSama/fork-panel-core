@@ -1,0 +1,262 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Compat;
+
+use App\Entity\Line;
+use App\Entity\Stream;
+use App\Streaming\StreamGrantService;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Xtream compatibility adapter. This is an edge contract: the rest of the
+ * application uses tenant-scoped JSON APIs and signed grants.
+ */
+final class XtreamController
+{
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly StreamGrantService $grants,
+    ) {
+    }
+
+    #[Route('/player_api.php', name: 'xtream_player_api', methods: ['GET'])]
+    public function playerApi(Request $request): JsonResponse
+    {
+        $line = $this->line($request);
+        if ($line === null) {
+            return new JsonResponse(['user_info' => ['auth' => 0, 'status' => 'Invalid credentials']]);
+        }
+
+        $action = (string) $request->query->get('action', '');
+        if ($action === '') {
+            return new JsonResponse($this->loginPayload($request, $line));
+        }
+
+        return new JsonResponse(match ($action) {
+            'get_live_categories' => [['category_id' => '1', 'category_name' => 'Live', 'parent_id' => 0]],
+            'get_live_streams' => $this->liveStreams($line),
+            'get_vod_categories' => [['category_id' => '1', 'category_name' => 'VOD', 'parent_id' => 0]],
+            'get_vod_streams' => $this->vodStreams($line),
+            'get_series_categories', 'get_series' => [],
+            'get_short_epg', 'get_simple_data_table' => ['epg_listings' => []],
+            default => [],
+        });
+    }
+
+    #[Route('/get.php', name: 'xtream_get', methods: ['GET'])]
+    public function playlist(Request $request): Response
+    {
+        $line = $this->line($request);
+        if ($line === null) {
+            return new Response('Not found', 404);
+        }
+
+        $username = rawurlencode($line->username());
+        $password = rawurlencode((string) $request->query->get('password', ''));
+        $lines = ['#EXTM3U'];
+
+        foreach ($this->streams($line, 'live') as $stream) {
+            $lines[] = sprintf(
+                '#EXTINF:-1 tvg-id="" tvg-name="%1$s" tvg-logo="%2$s" group-title="Live",%1$s',
+                $this->escape($stream->name()),
+                $this->escape('')
+            );
+            $lines[] = rtrim($request->getSchemeAndHttpHost(), '/') . sprintf(
+                '/live/%s/%s/%s.m3u8',
+                $username,
+                $password,
+                $stream->id()->toRfc4122()
+            );
+        }
+
+        return new Response(implode("\n", $lines) . "\n", 200, ['Content-Type' => 'audio/x-mpegurl; charset=utf-8']);
+    }
+
+    #[Route('/xmltv.php', name: 'xtream_xmltv', methods: ['GET'])]
+    public function xmltv(Request $request): Response
+    {
+        if ($this->line($request) === null) {
+            return new Response('Not found', 404);
+        }
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<tv generator-info-name="fork-panel-core"></tv>';
+
+        return new Response($xml, 200, ['Content-Type' => 'application/xml; charset=utf-8']);
+    }
+
+    #[Route('/live/{username}/{password}/{file}', name: 'xtream_live', methods: ['GET'])]
+    public function live(string $username, string $password, string $file): Response
+    {
+        $line = $this->lineByCredentials($username, $password);
+        if ($line === null) {
+            return new Response('Not found', 404);
+        }
+
+        $stream = $this->streamFromFile($line, $file, 'live');
+        if ($stream === null) {
+            return new Response('Not found', 404);
+        }
+
+        $grant = $this->grants->issue($stream, $line);
+
+        return new RedirectResponse($grant['url'], 302);
+    }
+
+    #[Route('/movie/{username}/{password}/{file}', name: 'xtream_movie', methods: ['GET'])]
+    public function movie(string $username, string $password, string $file): Response
+    {
+        $line = $this->lineByCredentials($username, $password);
+        if ($line === null) {
+            return new Response('Not found', 404);
+        }
+
+        $stream = $this->streamFromFile($line, $file, 'movie');
+        if ($stream === null) {
+            return new Response('Not found', 404);
+        }
+
+        $grant = $this->grants->issue($stream, $line);
+
+        return new RedirectResponse($grant['url'], 302);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function loginPayload(Request $request, Line $line): array
+    {
+        return [
+            'user_info' => [
+                'username' => $line->username(),
+                'password' => (string) $request->query->get('password', ''),
+                'message' => 'Welcome',
+                'auth' => 1,
+                'status' => 'Active',
+                'exp_date' => $line->expiresAt()?->getTimestamp(),
+                'is_trial' => '0',
+                'active_cons' => '0',
+                'created_at' => $line->createdAt()->getTimestamp(),
+                'max_connections' => (string) $line->maxConnections(),
+                'allowed_output_formats' => ['m3u8', 'ts'],
+            ],
+            'server_info' => [
+                'url' => $request->getHost(),
+                'port' => (string) $request->getPort(),
+                'https_port' => '443',
+                'server_protocol' => $request->getScheme(),
+                'rtmp_port' => '1935',
+                'timezone' => date_default_timezone_get(),
+                'timestamp_now' => time(),
+                'time_now' => date('Y-m-d H:i:s'),
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function liveStreams(Line $line): array
+    {
+        return array_map(fn (Stream $stream): array => [
+            'num' => 1,
+            'name' => $stream->name(),
+            'stream_type' => 'live',
+            'stream_id' => $stream->id()->toRfc4122(),
+            'stream_icon' => '',
+            'epg_channel_id' => '',
+            'added' => (string) $stream->createdAt()->getTimestamp(),
+            'category_id' => '1',
+            'custom_sid' => '',
+            'tv_archive' => 0,
+            'direct_source' => '',
+            'tv_archive_duration' => 0,
+        ], $this->streams($line, 'live'));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function vodStreams(Line $line): array
+    {
+        return array_map(fn (Stream $stream): array => [
+            'num' => 1,
+            'name' => $stream->name(),
+            'stream_type' => 'movie',
+            'stream_id' => $stream->id()->toRfc4122(),
+            'stream_icon' => '',
+            'rating' => '0',
+            'rating_5based' => 0.0,
+            'added' => (string) $stream->createdAt()->getTimestamp(),
+            'category_id' => '1',
+            'container_extension' => 'mp4',
+            'custom_sid' => '',
+            'direct_source' => '',
+        ], $this->streams($line, 'movie'));
+    }
+
+    /**
+     * @return list<Stream>
+     */
+    private function streams(Line $line, string $kind): array
+    {
+        return $this->em->getRepository(Stream::class)->findBy([
+            'tenant' => $line->tenant(),
+            'kind' => $kind,
+            'enabled' => true,
+        ], ['createdAt' => 'DESC']);
+    }
+
+    private function streamFromFile(Line $line, string $file, string $kind): ?Stream
+    {
+        $id = strstr($file, '.', true);
+        if ($id === false || $id === '') {
+            return null;
+        }
+
+        try {
+            $stream = $this->em->find(Stream::class, \Symfony\Component\Uid\Uuid::fromString($id));
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+
+        if (!$stream instanceof Stream || !$stream->enabled() || $stream->kind() !== $kind) {
+            return null;
+        }
+
+        return $stream->tenant()->id()->equals($line->tenant()->id()) ? $stream : null;
+    }
+
+    private function line(Request $request): ?Line
+    {
+        return $this->lineByCredentials(
+            (string) $request->query->get('username', ''),
+            (string) $request->query->get('password', '')
+        );
+    }
+
+    private function lineByCredentials(string $username, string $password): ?Line
+    {
+        if ($username === '' || $password === '') {
+            return null;
+        }
+
+        $line = $this->em->getRepository(Line::class)->findOneBy(['username' => $username]);
+        if (!$line instanceof Line || $line->status() !== 'active') {
+            return null;
+        }
+
+        return password_verify($password, $line->secretHash()) ? $line : null;
+    }
+
+    private function escape(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+}

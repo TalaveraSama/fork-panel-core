@@ -16,8 +16,9 @@
 - [x] Streams CRUD with tenant isolation
 - [x] Grant issuance from control plane to data plane
 - [x] Go HLS playlist rewrite + segment gateway
-- [ ] Xtream adapter: login, categories, live streams, M3U, XMLTV
-- [ ] Contract tests for player_api/get.php/xmltv.php
+- [x] Xtream adapter: login, live/VOD, M3U, XMLTV, `/live`, `/movie`
+- [x] Contract tests for player_api/get.php/live redirect
+- [ ] Categories, EPG and series compatibility
 - [ ] Vue 3 panel shell
 
 ## Phase 2 — Data plane and panel

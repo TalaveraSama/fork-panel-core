@@ -59,6 +59,7 @@ services:
       REDIS_URL: redis://redis:6379
       NATS_URL: nats://nats:4222
       STREAM_GATEWAY_URL: http://data-plane:8081
+      STREAM_GATEWAY_PUBLIC_URL: ${STREAM_GATEWAY_PUBLIC_URL:-http://localhost:8081}
       STREAM_GRANT_SECRET: ${GATEWAY_HMAC_SECRET}
     ports:
       - "8080:8080"

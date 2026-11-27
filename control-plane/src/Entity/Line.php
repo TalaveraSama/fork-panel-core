@@ -87,6 +87,11 @@ class Line
         return $this->createdAt;
     }
 
+    public function secretHash(): string
+    {
+        return $this->secretHash;
+    }
+
     public function status(): string
     {
         if (!$this->enabled) {

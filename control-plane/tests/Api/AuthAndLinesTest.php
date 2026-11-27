@@ -160,6 +160,50 @@ final class AuthAndLinesTest extends WebTestCase
         self::assertArrayHasKey('session_id', $grant);
     }
 
+    public function testXtreamCompatibilityAdapter(): void
+    {
+        [$client] = $this->seed();
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token']];
+
+        $client->jsonRequest('POST', '/api/v1/lines', [
+            'username' => 'xc-line',
+            'password' => 'xc-secret-123',
+        ], $headers);
+        $line = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $client->jsonRequest('POST', '/api/v1/streams', [
+            'name' => 'XC Live',
+            'kind' => 'live',
+            'source_url' => 'https://origin.example.com/live.m3u8',
+        ], $headers);
+        $stream = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $client->request('GET', '/player_api.php?username=xc-line&password=xc-secret-123');
+        self::assertResponseIsSuccessful();
+        $loginPayload = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(1, $loginPayload['user_info']['auth']);
+
+        $client->request('GET', '/player_api.php?username=xc-line&password=xc-secret-123&action=get_live_streams');
+        self::assertResponseIsSuccessful();
+        $live = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(1, $live);
+        self::assertSame('XC Live', $live[0]['name']);
+
+        $client->request('GET', '/get.php?username=xc-line&password=xc-secret-123&type=m3u_plus&output=ts');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('#EXTM3U', (string) $client->getResponse()->getContent());
+        self::assertStringContainsString('/live/xc-line/xc-secret-123/' . $stream['id'] . '.m3u8', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/live/xc-line/xc-secret-123/' . $stream['id'] . '.m3u8');
+        self::assertResponseStatusCodeSame(302);
+        self::assertStringContainsString('/v1/playlists/', (string) $client->getResponse()->headers->get('Location'));
+    }
+
     public function testTenantIsolationOnLineLookup(): void
     {
         [$client, $em] = $this->seed();

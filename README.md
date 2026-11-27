@@ -54,16 +54,18 @@ See [docs/architecture.md](docs/architecture.md), the
 - Tenant-scoped streams CRUD (`live`, `movie`, `series`).
 - Signed streaming grants (`POST /api/v1/streams/{id}/grants`) compatible with
   the Go data plane.
+- Xtream adapter: `player_api.php`, `get.php`, `xmltv.php`, `/live` and `/movie`.
 - Go data plane: HLS playlist rewrite, single-flight segment cache, Range,
   SSRF allow-list, metrics.
 - PostgreSQL schema migration, SQLite test profile, Docker Compose and CI.
 
 ## Not implemented yet
 
-- Xtream compatibility adapter (`player_api.php`, `get.php`, `xmltv.php`).
 - Vue 3 admin/reseller/subscriber panel.
-- VOD/series catalog detail, EPG, bouquets, billing and resellers.
+- VOD/series detail, categories, EPG, bouquets, billing and resellers.
+- S3/MinIO storage integration.
 - Production ingress (TLS, rate limiting), HA and load tests.
+- Data migration from the legacy panel.
 
 ## Quick start (development)
 
