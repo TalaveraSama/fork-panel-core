@@ -13,6 +13,7 @@ data-plane/*.test
 control-plane/vendor/
 control-plane/var/
 control-plane/.env.local
+control-plane/config/reference.php
 control-plane/.phpunit.cache/
 control-plane/public/bundles/
 
