@@ -1,0 +1,98 @@
+# Fork Panel Core
+
+Clean-room, original IPTV control plane and streaming data plane.
+
+> **Status: Phase 0 — architecture + vertical slice.** This repository is a new
+> implementation. It does not contain code copied from XC_VM, XUI.one/Tecnoblaster,
+> Xtream Codes, or any other panel. Compatibility with the Xtream HTTP protocol is
+> implemented from public protocol behavior and black-box tests only.
+
+## Why this repository exists
+
+The previous panel is an AGPL-3.0 fork and cannot be relicensed as proprietary.
+This repository starts from an empty tree with a new domain model and new code.
+The old panel keeps running while this one reaches feature parity.
+
+## Architecture in one minute
+
+```
+                    ┌──────────────────────────────┐
+   Admin/Reseller   │  Vue 3 + TypeScript (later)   │
+                    └──────────────┬───────────────┘
+                                   │ HTTPS / OpenAPI
+                    ┌──────────────▼───────────────┐
+                    │  Control plane — Symfony 8    │
+                    │  identity, tenants, catalog,  │
+                    │  lines, billing, EPG, audit   │
+                    └───────┬──────────────┬───────┘
+                            │ PostgreSQL   │ signed stream grants
+                    ┌───────▼───────┐  ┌───▼────────────────┐
+                    │ PostgreSQL 17 │  │ Data plane — Go    │
+                    │ Redis / NATS  │  │ HLS/TS gateway     │
+                    └───────────────┘  │ cache + fanout     │
+                                       └───┬────────────────┘
+                                           │ HTTP(S)
+                                       ┌───▼────┐
+                                       │ Origin │
+                                       └────────┘
+```
+
+- **Control plane:** Symfony, API-first, no video bytes.
+- **Data plane:** Go, signed grants, single-flight cache, future FFmpeg fanout.
+- **PostgreSQL:** source of truth. **Redis:** hot state. **NATS:** events.
+- **S3/MinIO:** VOD and recordings.
+
+See [docs/architecture.md](docs/architecture.md), the
+[clean-room ADR](docs/adr/0001-clean-room-architecture.md), and the
+[threat model](docs/threat-model.md).
+
+## Quick start (development)
+
+Requirements: Docker 24+, Docker Compose v2, Go 1.24+ (for host tests).
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+curl http://localhost:8080/healthz
+curl http://localhost:8081/healthz
+```
+
+Go tests:
+
+```bash
+cd data-plane
+go test ./...
+```
+
+PHP syntax checks (no dependencies needed):
+
+```bash
+./scripts/php-lint.sh
+```
+
+## Layout
+
+```
+api/               OpenAPI contract (source of truth)
+control-plane/     Symfony application (PHP 8.3+)
+data-plane/        Go streaming gateway
+docs/              architecture, ADRs, threat model, roadmap
+web/               Vue 3 + TypeScript panel (Phase 2)
+compose.yaml       PostgreSQL, Redis, NATS, MinIO, services
+```
+
+## Design rules
+
+1. **No code copied from other panels.** Compatibility is a black-box contract.
+2. **Control and data planes are separate processes.** PHP never carries video.
+3. **Every grant is signed, scoped and short-lived.**
+4. **Tenant isolation is enforced in the domain, not only in SQL filters.**
+5. **No untyped arrays across module boundaries.** DTOs and value objects.
+6. **Every endpoint has a contract test and every migration is reversible.**
+7. **Observability is part of the definition of done:** metrics, logs, traces.
+8. **Security defaults:** deny by default, SSRF allow-list, rate limits, audit log.
+
+## License
+
+Proprietary. Copyright (c) 2026 TalaveraSama. All rights reserved.
+This repository contains no AGPL code. See [LICENSE](LICENSE).

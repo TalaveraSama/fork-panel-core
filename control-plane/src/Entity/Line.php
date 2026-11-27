@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Uid\Uuid;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'lines')]
+#[ORM\UniqueConstraint(name: 'uniq_lines_tenant_username', columns: ['tenant_id', 'username'])]
+final class Line
+{
+    #[ORM\Id]
+    #[ORM\Column(type: 'uuid', unique: true)]
+    private Uuid $id;
+
+    #[ORM\ManyToOne(targetEntity: Tenant::class)]
+    #[ORM\JoinColumn(name: 'tenant_id', nullable: false, onDelete: 'CASCADE')]
+    private Tenant $tenant;
+
+    #[ORM\Column(type: 'string', length: 64)]
+    private string $username;
+
+    #[ORM\Column(name: 'secret_hash', type: 'string', length: 255)]
+    private string $secretHash;
+
+    #[ORM\Column(name: 'max_connections', type: 'smallint')]
+    private int $maxConnections;
+
+    #[ORM\Column(name: 'expires_at', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $expiresAt = null;
+
+    #[ORM\Column(type: 'boolean')]
+    private bool $enabled = true;
+
+    #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
+    private \DateTimeImmutable $createdAt;
+
+    public function __construct(Tenant $tenant, string $username, string $secretHash, int $maxConnections)
+    {
+        if ($maxConnections < 1 || $maxConnections > 100) {
+            throw new \InvalidArgumentException('maxConnections must be between 1 and 100');
+        }
+
+        $this->id = Uuid::v7();
+        $this->tenant = $tenant;
+        $this->username = $username;
+        $this->secretHash = $secretHash;
+        $this->maxConnections = $maxConnections;
+        $this->createdAt = new \DateTimeImmutable();
+    }
+
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+
+    public function tenant(): Tenant
+    {
+        return $this->tenant;
+    }
+
+    public function username(): string
+    {
+        return $this->username;
+    }
+
+    public function maxConnections(): int
+    {
+        return $this->maxConnections;
+    }
+
+    public function expiresAt(): ?\DateTimeImmutable
+    {
+        return $this->expiresAt;
+    }
+
+    public function enabled(): bool
+    {
+        return $this->enabled;
+    }
+
+    public function setMaxConnections(int $maxConnections): void
+    {
+        if ($maxConnections < 1 || $maxConnections > 100) {
+            throw new \InvalidArgumentException('maxConnections must be between 1 and 100');
+        }
+
+        $this->maxConnections = $maxConnections;
+    }
+
+    public function setExpiresAt(?\DateTimeImmutable $expiresAt): void
+    {
+        $this->expiresAt = $expiresAt;
+    }
+
+    public function disable(): void
+    {
+        $this->enabled = false;
+    }
+}
