@@ -6,7 +6,7 @@
 - [x] Architecture, ADR, threat model, OpenAPI contract
 - [x] Go data-plane skeleton: signed grants, SSRF allow-list, single-flight cache
 - [x] Symfony control-plane skeleton and Docker Compose stack
-- [x] CI: Go tests, PHP lint, OpenAPI lint, image scan
+- [x] CI: Go tests, PHP lint, container/YAML lint
 - [x] Provision staging environment
 
 ## Phase 1 — Identity, tenants, lines, catalog (core done)
