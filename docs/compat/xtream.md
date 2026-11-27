@@ -34,9 +34,10 @@ No origin URL is exposed to the player.
 
 - One fixed category per type (`Live`, `VOD`); category tables land in Phase 3.
 - Series/episodes, EPG, catch-up and archive are not implemented yet.
-- `get_live_streams` uses UUID stream IDs; validate against the target player
-  before production. A numeric external ID can be added without changing the
-  domain if a client requires it.
+- `get_live_streams`, `get_vod_streams` and `get_series` return numeric
+  `stream_id`/`series_id` values. New streams get a stable random numeric ID;
+  imported streams keep their legacy MySQL ID.
+- `get_live_streams` uses numeric IDs compatible with XCIPTV/Smarters/TiviMate.
 - `stream_gateway_public_url` must be reachable by players (public HTTPS in
   production, not the Docker service name).
 - Line usernames are unique per tenant; the adapter requires global uniqueness

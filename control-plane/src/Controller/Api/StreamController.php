@@ -175,6 +175,7 @@ final class StreamController
     {
         return [
             'id' => $stream->id()->toRfc4122(),
+            'xtream_id' => $stream->xtreamId(),
             'name' => $stream->name(),
             'kind' => $stream->kind(),
             'source_url' => $stream->sourceUrl(),

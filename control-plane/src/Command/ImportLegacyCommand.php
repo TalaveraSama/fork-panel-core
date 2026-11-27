@@ -165,6 +165,7 @@ final class ImportLegacyCommand extends Command
 
                 try {
                     $stream = new Stream($tenant, $name, $kind, $sourceUrl);
+                    $stream->setXtreamId((int) $row['id']);
                 } catch (\InvalidArgumentException) {
                     $counts['skipped']++;
                     continue;

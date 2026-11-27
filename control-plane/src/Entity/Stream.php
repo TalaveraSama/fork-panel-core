@@ -10,6 +10,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity]
 #[ORM\Table(name: 'streams')]
 #[ORM\Index(name: 'idx_streams_tenant', columns: ['tenant_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_streams_tenant_xtream', columns: ['tenant_id', 'xtream_id'])]
 class Stream
 {
     public const KINDS = ['live', 'movie', 'series'];
@@ -17,6 +18,9 @@ class Stream
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     private Uuid $id;
+
+    #[ORM\Column(name: 'xtream_id', type: 'integer', options: ['default' => 0])]
+    private int $xtreamId;
 
     #[ORM\ManyToOne(targetEntity: Tenant::class)]
     #[ORM\JoinColumn(name: 'tenant_id', nullable: false, onDelete: 'CASCADE')]
@@ -62,6 +66,7 @@ class Stream
         }
 
         $this->id = Uuid::v7();
+        $this->xtreamId = random_int(1, 2_000_000_000);
         $this->tenant = $tenant;
         $this->name = $name;
         $this->kind = $kind;
@@ -87,6 +92,16 @@ class Stream
     public function id(): Uuid
     {
         return $this->id;
+    }
+
+    public function xtreamId(): int
+    {
+        return $this->xtreamId;
+    }
+
+    public function setXtreamId(int $xtreamId): void
+    {
+        $this->xtreamId = $xtreamId;
     }
 
     public function tenant(): Tenant

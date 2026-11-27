@@ -76,7 +76,7 @@ final class XtreamController
                 '/live/%s/%s/%s.m3u8',
                 $username,
                 $password,
-                $stream->id()->toRfc4122()
+                $stream->xtreamId()
             );
         }
 
@@ -227,7 +227,7 @@ final class XtreamController
             'num' => 1,
             'name' => $stream->name(),
             'stream_type' => 'live',
-            'stream_id' => $stream->id()->toRfc4122(),
+            'stream_id' => $stream->xtreamId(),
             'stream_icon' => '',
             'epg_channel_id' => '',
             'added' => (string) $stream->createdAt()->getTimestamp(),
@@ -248,7 +248,7 @@ final class XtreamController
             'num' => 1,
             'name' => $stream->name(),
             'stream_type' => 'movie',
-            'stream_id' => $stream->id()->toRfc4122(),
+            'stream_id' => $stream->xtreamId(),
             'stream_icon' => '',
             'rating' => '0',
             'rating_5based' => 0.0,
@@ -268,7 +268,7 @@ final class XtreamController
         return array_map(fn (Stream $stream): array => [
             'num' => 1,
             'name' => $stream->name(),
-            'series_id' => $stream->id()->toRfc4122(),
+            'series_id' => $stream->xtreamId(),
             'cover' => (string) ($stream->coverUrl() ?? ''),
             'plot' => (string) ($stream->description() ?? ''),
             'cast' => '',
@@ -288,13 +288,9 @@ final class XtreamController
      */
     private function seriesInfo(Line $line, string $seriesId): array
     {
-        try {
-            $stream = $this->em->find(Stream::class, \Symfony\Component\Uid\Uuid::fromString($seriesId));
-        } catch (\InvalidArgumentException) {
-            return [];
-        }
+        $stream = $this->resolveStream($line->tenant(), $seriesId, 'series');
 
-        if (!$stream instanceof Stream || $stream->kind() !== 'series' || !$stream->tenant()->id()->equals($line->tenant()->id())) {
+        if (!$stream instanceof Stream) {
             return [];
         }
 
@@ -413,13 +409,8 @@ final class XtreamController
             return null;
         }
 
-        try {
-            $stream = $this->em->find(Stream::class, \Symfony\Component\Uid\Uuid::fromString($id));
-        } catch (\InvalidArgumentException) {
-            return null;
-        }
-
-        if (!$stream instanceof Stream || !$stream->enabled() || $stream->kind() !== $kind) {
+        $stream = $this->resolveStream($line->tenant(), (string) $id, $kind);
+        if (!$stream instanceof Stream || !$stream->enabled()) {
             return null;
         }
 
@@ -427,7 +418,27 @@ final class XtreamController
             return null;
         }
 
-        return $stream->tenant()->id()->equals($line->tenant()->id()) ? $stream : null;
+        return $stream;
+    }
+
+    private function resolveStream(\App\Entity\Tenant $tenant, string $id, string $kind): ?Stream
+    {
+        if (ctype_digit($id)) {
+            $stream = $this->em->getRepository(Stream::class)->findOneBy([
+                'tenant' => $tenant,
+                'xtreamId' => (int) $id,
+            ]);
+        } else {
+            try {
+                $stream = $this->em->find(Stream::class, \Symfony\Component\Uid\Uuid::fromString($id));
+            } catch (\InvalidArgumentException) {
+                return null;
+            }
+        }
+
+        return $stream instanceof Stream && $stream->tenant()->id()->equals($tenant->id()) && $stream->kind() === $kind
+            ? $stream
+            : null;
     }
 
     private function line(Request $request): ?Line
