@@ -11,6 +11,14 @@ const showForm = ref(false)
 const page = ref(1)
 const total = ref(0)
 const perPage = 15
+const editing = ref<Stream | null>(null)
+const editForm = reactive({
+  name: '',
+  kind: 'live',
+  source_url: '',
+  transcode_profile: 'copy',
+  enabled: true,
+})
 const form = reactive({
   name: '',
   kind: 'live',
@@ -60,6 +68,27 @@ async function remove(stream: Stream): Promise<void> {
   if (!window.confirm(`Delete stream ${stream.name}?`)) return
   await api.deleteStream(stream.id)
   await load()
+}
+
+function openEdit(stream: Stream): void {
+  editing.value = stream
+  editForm.name = stream.name
+  editForm.kind = stream.kind
+  editForm.source_url = stream.source_url
+  editForm.transcode_profile = stream.transcode_profile || 'copy'
+  editForm.enabled = stream.enabled
+}
+
+async function saveEdit(): Promise<void> {
+  if (!editing.value) return
+  error.value = ''
+  try {
+    await api.updateStream(editing.value.id, { ...editForm })
+    editing.value = null
+    await load()
+  } catch (exception) {
+    error.value = exception instanceof Error ? exception.message : 'Failed to update stream'
+  }
 }
 
 function profileName(stream: Stream): string {
@@ -132,6 +161,7 @@ onMounted(load)
             <td class="truncate">{{ stream.source_url }}</td>
             <td class="actions">
               <router-link :to="`/streams/${stream.id}/player`" class="link-button">Play</router-link>
+              <button class="link-button" @click="openEdit(stream)">Edit</button>
               <button class="link-button" @click="toggle(stream)">{{ stream.enabled ? 'Disable' : 'Enable' }}</button>
               <button class="link-button danger" @click="remove(stream)">Delete</button>
             </td>
@@ -142,6 +172,53 @@ onMounted(load)
         </tbody>
       </table>
       <Pagination :page="page" :total="total" :per-page="perPage" @update:page="changePage" />
+    </div>
+
+    <div v-if="editing" class="fpc-modal-mask" @click.self="editing = null">
+      <div class="fpc-modal-box">
+        <div class="card-head">
+          <div>
+            <h2>Edit stream</h2>
+            <p class="muted">{{ editing.name }}</p>
+          </div>
+          <button class="link-button" @click="editing = null">Close</button>
+        </div>
+
+        <form class="form-grid" @submit.prevent="saveEdit">
+          <label class="span-2">
+            Name
+            <input v-model="editForm.name" required maxlength="255" />
+          </label>
+          <label>
+            Kind
+            <select v-model="editForm.kind">
+              <option value="live">Live</option>
+              <option value="movie">Movie</option>
+              <option value="series">Series</option>
+            </select>
+          </label>
+          <label>
+            Status
+            <select v-model="editForm.enabled">
+              <option :value="true">Enabled</option>
+              <option :value="false">Disabled</option>
+            </select>
+          </label>
+          <label class="span-2">
+            Source URL
+            <input v-model="editForm.source_url" type="url" required />
+          </label>
+          <label class="span-2">
+            Transcoding profile
+            <select v-model="editForm.transcode_profile">
+              <option value="copy">copy (passthrough / no transcode)</option>
+              <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }} ({{ profile.video_codec }}/{{ profile.audio_codec }})</option>
+            </select>
+          </label>
+          <p class="muted span-2">Los cambios de source y perfil aplican en el próximo playback.</p>
+          <button class="primary" type="submit">Save changes</button>
+        </form>
+      </div>
     </div>
   </section>
 </template>
