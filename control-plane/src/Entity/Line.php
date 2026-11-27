@@ -20,6 +20,10 @@ class Line
     #[ORM\JoinColumn(name: 'tenant_id', nullable: false, onDelete: 'CASCADE')]
     private Tenant $tenant;
 
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'owner_id', nullable: true, onDelete: 'SET NULL')]
+    private ?User $owner = null;
+
     #[ORM\Column(type: 'string', length: 64)]
     private string $username;
 
@@ -60,6 +64,16 @@ class Line
     public function tenant(): Tenant
     {
         return $this->tenant;
+    }
+
+    public function owner(): ?User
+    {
+        return $this->owner;
+    }
+
+    public function setOwner(?User $owner): void
+    {
+        $this->owner = $owner;
     }
 
     public function username(): string

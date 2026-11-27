@@ -443,6 +443,76 @@ XML;
         self::assertCount(2, $wallet['transactions']);
     }
 
+    public function testResellerOwnershipAndBouquetFilter(): void
+    {
+        [$client] = $this->seed();
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $ownerLogin = json_decode((string) $client->getResponse()->getContent(), true);
+        $ownerHeaders = ['HTTP_AUTHORIZATION' => 'Bearer ' . $ownerLogin['access_token']];
+
+        $client->jsonRequest('POST', '/api/v1/resellers', [
+            'email' => 'owner-reseller@example.com',
+            'password' => 'reseller-secret-123',
+        ], $ownerHeaders);
+        $reseller = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner-reseller@example.com',
+            'password' => 'reseller-secret-123',
+        ]);
+        $resellerLogin = json_decode((string) $client->getResponse()->getContent(), true);
+        $resellerHeaders = ['HTTP_AUTHORIZATION' => 'Bearer ' . $resellerLogin['access_token']];
+
+        $client->jsonRequest('POST', '/api/v1/lines', [
+            'username' => 'owned-line',
+            'password' => 'owned-secret-123',
+        ], $resellerHeaders);
+        self::assertResponseStatusCodeSame(201);
+        $line = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame($reseller['id'], $line['owner_id']);
+
+        $client->request('GET', '/api/v1/lines', [], [], $resellerHeaders);
+        $resellerLines = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(1, $resellerLines['meta']['total']);
+
+        $client->jsonRequest('POST', '/api/v1/streams', [
+            'name' => 'Bouquet Stream',
+            'kind' => 'live',
+            'source_url' => 'https://origin.example.com/in-bouquet.m3u8',
+        ], $ownerHeaders);
+        $inBouquet = json_decode((string) $client->getResponse()->getContent(), true);
+        $client->jsonRequest('POST', '/api/v1/streams', [
+            'name' => 'Outside Stream',
+            'kind' => 'live',
+            'source_url' => 'https://origin.example.com/outside.m3u8',
+        ], $ownerHeaders);
+        $outside = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $client->jsonRequest('POST', '/api/v1/bouquets', ['name' => 'Line Bouquet'], $ownerHeaders);
+        $bouquet = json_decode((string) $client->getResponse()->getContent(), true);
+        $client->jsonRequest('POST', '/api/v1/bouquets/' . $bouquet['id'] . '/streams', [
+            'stream_id' => $inBouquet['id'],
+        ], $ownerHeaders);
+
+        $client->jsonRequest('POST', '/api/v1/lines/' . $line['id'] . '/bouquets', [
+            'bouquet_id' => $bouquet['id'],
+        ], $ownerHeaders);
+        self::assertResponseIsSuccessful();
+
+        $client->request('GET', '/player_api.php?username=owned-line&password=owned-secret-123&action=get_live_streams');
+        self::assertResponseIsSuccessful();
+        $live = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(1, $live);
+        self::assertSame('Bouquet Stream', $live[0]['name']);
+        self::assertNotSame($outside['name'], $live[0]['name']);
+
+        $client->request('GET', '/live/owned-line/owned-secret-123/' . $outside['id'] . '.m3u8');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testTenantIsolationOnLineLookup(): void
     {
         [$client, $em] = $this->seed();

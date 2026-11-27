@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller\Compat;
 
 use App\Entity\Line;
+use App\Entity\LineBouquet;
+use App\Entity\BouquetItem;
 use App\Entity\Stream;
 use App\Streaming\StreamGrantService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -349,6 +351,10 @@ final class XtreamController
             return null;
         }
 
+        if (!$this->isAllowed($line, $episode->stream())) {
+            return null;
+        }
+
         return $episode->tenant()->id()->equals($line->tenant()->id()) ? $episode : null;
     }
 
@@ -357,11 +363,47 @@ final class XtreamController
      */
     private function streams(Line $line, string $kind): array
     {
-        return $this->em->getRepository(Stream::class)->findBy([
-            'tenant' => $line->tenant(),
-            'kind' => $kind,
-            'enabled' => true,
-        ], ['createdAt' => 'DESC']);
+        $links = $this->em->getRepository(LineBouquet::class)->findBy(['line' => $line]);
+
+        if ($links === []) {
+            return $this->em->getRepository(Stream::class)->findBy([
+                'tenant' => $line->tenant(),
+                'kind' => $kind,
+                'enabled' => true,
+            ], ['createdAt' => 'DESC']);
+        }
+
+        $streams = [];
+        foreach ($links as $link) {
+            $items = $this->em->getRepository(BouquetItem::class)->findBy(['bouquet' => $link->bouquet()]);
+            foreach ($items as $item) {
+                $stream = $item->stream();
+                if ($stream->kind() === $kind && $stream->enabled()) {
+                    $streams[$stream->id()->toRfc4122()] = $stream;
+                }
+            }
+        }
+
+        return array_values($streams);
+    }
+
+    private function isAllowed(Line $line, Stream $stream): bool
+    {
+        $links = $this->em->getRepository(LineBouquet::class)->findBy(['line' => $line]);
+        if ($links === []) {
+            return true;
+        }
+
+        foreach ($links as $link) {
+            if ($this->em->getRepository(BouquetItem::class)->findOneBy([
+                'bouquet' => $link->bouquet(),
+                'stream' => $stream,
+            ]) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function streamFromFile(Line $line, string $file, string $kind): ?Stream
@@ -378,6 +420,10 @@ final class XtreamController
         }
 
         if (!$stream instanceof Stream || !$stream->enabled() || $stream->kind() !== $kind) {
+            return null;
+        }
+
+        if (!$this->isAllowed($line, $stream)) {
             return null;
         }
 

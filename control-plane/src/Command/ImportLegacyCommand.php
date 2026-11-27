@@ -85,6 +85,7 @@ final class ImportLegacyCommand extends Command
         $oldUserMap = [];
         $streamMap = [];
         $bouquetMap = [];
+        $lineMap = [];
 
         $this->em->getConnection()->beginTransaction();
 
@@ -135,9 +136,11 @@ final class ImportLegacyCommand extends Command
                     $line->setExpiresAt((new \DateTimeImmutable())->setTimestamp((int) $row['exp_date']));
                 }
                 $line->setEnabled((int) ($row['enabled'] ?? 1) === 1);
+                $line->setOwner($oldUserMap[(int) ($row['user_id'] ?? 0)] ?? null);
                 if (!$dryRun) {
                     $this->em->persist($line);
                 }
+                $lineMap[(int) $row['id']] = $line;
                 $counts['lines']++;
             }
 
@@ -213,6 +216,24 @@ final class ImportLegacyCommand extends Command
                 }
             } catch (\PDOException) {
                 // Older/custom legacy schemas may not have bouquet_streams.
+            }
+
+            try {
+                foreach ($source->query('SELECT * FROM line_bouquets') as $row) {
+                    $line = $lineMap[(int) $row['line_id']] ?? null;
+                    $bouquet = $bouquetMap[(int) $row['bouquet_id']] ?? null;
+                    if ($line === null || $bouquet === null) {
+                        continue;
+                    }
+                    if ($this->em->getRepository(\App\Entity\LineBouquet::class)->findOneBy(['line' => $line, 'bouquet' => $bouquet]) !== null) {
+                        continue;
+                    }
+                    if (!$dryRun) {
+                        $this->em->persist(new \App\Entity\LineBouquet($line, $bouquet));
+                    }
+                }
+            } catch (\PDOException) {
+                // Legacy schemas without line_bouquets keep all streams visible.
             }
 
             if (!$dryRun) {

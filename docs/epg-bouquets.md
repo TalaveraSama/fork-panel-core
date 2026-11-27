@@ -23,10 +23,11 @@ stream is supported by the schema but not yet exposed in the UI.
   - `GET/PATCH/DELETE /api/v1/bouquets/{id}`
   - `POST /api/v1/bouquets/{id}/streams`
   - `DELETE /api/v1/bouquets/{id}/streams/{streamId}`
-- The admin panel can create bouquets and add/remove streams.
-
-Bouquets are not yet assigned to lines or used to filter Xtream/M3U output; that
-is the next compatibility step.
+- The admin panel can create bouquets, add/remove streams and assign bouquets to
+  lines.
+- If a line has **no bouquets**, it sees the whole tenant catalog. Once a
+  bouquet is assigned, Xtream/M3U output and direct `/live|movie|series` access
+  are restricted to that bouquet.
 
 ## Tests
 

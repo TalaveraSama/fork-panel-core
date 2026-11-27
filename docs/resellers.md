@@ -28,10 +28,18 @@ ledger entry is written.
 The **Resellers** view (owner/admin only) lists resellers, shows balances and
 opens the ledger. Credit/debit prompts are in cents.
 
+## Line ownership
+
+- `lines.owner_id` assigns a line to a reseller.
+- Resellers only see/manage their own lines; owner/admin see all tenant lines.
+- `POST /api/v1/lines` accepts `owner_id` for owner/admin; reseller-created lines
+  are automatically owned by that reseller.
+- Lines can be restricted to bouquets through
+  `POST /api/v1/lines/{id}/bouquets` (see EPG/bouquets).
+
 ## Not implemented yet
 
 - Invoices, tax, plans and automatic charging.
-- Reseller-owned lines (line ownership/assignment).
 - Reseller API keys and scoped permissions.
 - Payouts/refunds workflows.
 - Currency conversion; the UI currently displays USD.

@@ -13,6 +13,8 @@ export interface Line {
   max_connections: number
   expires_at: string | null
   status: 'active' | 'expired' | 'disabled'
+  owner_id: string | null
+  owner_email: string | null
   created_at: string
 }
 
@@ -216,6 +218,17 @@ export const api = {
       body: JSON.stringify({ amount_cents: amountCents, description }),
     }),
   resellerWallet: (id: string) => request<ResellerWallet>(`/api/v1/resellers/${id}/wallet`),
+  lineBouquets: (lineId: string) =>
+    request<{ data: Array<{ id: string; name: string }> }>(`/api/v1/lines/${lineId}/bouquets`),
+  addLineBouquet: (lineId: string, bouquetId: string) =>
+    request<{ data: Array<{ id: string; name: string }> }>(`/api/v1/lines/${lineId}/bouquets`, {
+      method: 'POST',
+      body: JSON.stringify({ bouquet_id: bouquetId }),
+    }),
+  removeLineBouquet: (lineId: string, bouquetId: string) =>
+    request<{ data: Array<{ id: string; name: string }> }>(`/api/v1/lines/${lineId}/bouquets/${bouquetId}`, {
+      method: 'DELETE',
+    }),
   plans: () => request<{ data: Plan[] }>('/api/v1/plans'),
   createPlan: (body: Record<string, unknown>) =>
     request<Plan>('/api/v1/plans', { method: 'POST', body: JSON.stringify(body) }),

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Entity\Bouquet;
 use App\Entity\Line;
+use App\Entity\LineBouquet;
 use App\Entity\Tenant;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,6 +37,10 @@ final class LineController
         $repository = $this->em->getRepository(Line::class);
 
         $criteria = ['tenant' => $tenant];
+        if (!$this->security->isGranted('ROLE_ADMIN')) {
+            $actor = $this->security->getUser();
+            $criteria['owner'] = $actor instanceof User ? $actor : null;
+        }
         $lines = $repository->findBy($criteria, ['createdAt' => 'DESC'], $perPage, ($page - 1) * $perPage);
         $total = $repository->count($criteria);
 
@@ -74,6 +80,24 @@ final class LineController
         }
 
         $line = new Line($tenant, (string) $data['username'], password_hash($secret, PASSWORD_ARGON2ID), $maxConnections);
+
+        $owner = null;
+        if (!$this->security->isGranted('ROLE_ADMIN')) {
+            $actor = $this->security->getUser();
+            $owner = $actor instanceof User ? $actor : null;
+        } elseif (!empty($data['owner_id'])) {
+            try {
+                $candidate = $this->em->find(User::class, \Symfony\Component\Uid\Uuid::fromString((string) $data['owner_id']));
+            } catch (\InvalidArgumentException) {
+                $candidate = null;
+            }
+            if (!$candidate instanceof User || !$candidate->tenant()->id()->equals($tenant->id())) {
+                return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Owner user not found.');
+            }
+            $owner = $candidate;
+        }
+        $line->setOwner($owner);
+
         if (!empty($data['expires_at'])) {
             try {
                 $line->setExpiresAt(new \DateTimeImmutable((string) $data['expires_at']));
@@ -151,6 +175,85 @@ final class LineController
         return new JsonResponse(null, Response::HTTP_NO_CONTENT);
     }
 
+    #[Route('/api/v1/lines/{id}/bouquets', name: 'api_line_bouquets_list', methods: ['GET'])]
+    public function bouquets(string $id): JsonResponse
+    {
+        $line = $this->find($id);
+
+        return $line === null
+            ? $this->problem(Response::HTTP_NOT_FOUND, 'Line not found.')
+            : new JsonResponse(['data' => $this->assignedBouquets($line)]);
+    }
+
+    #[Route('/api/v1/lines/{id}/bouquets', name: 'api_line_bouquets_add', methods: ['POST'])]
+    public function addBouquet(string $id, Request $request): JsonResponse
+    {
+        $line = $this->find($id);
+        if ($line === null) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Line not found.');
+        }
+
+        $data = json_decode($request->getContent(), true);
+        $bouquetId = is_array($data) ? ($data['bouquet_id'] ?? null) : null;
+        if (!is_string($bouquetId) || $bouquetId === '') {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'bouquet_id is required.');
+        }
+
+        try {
+            $bouquet = $this->em->find(Bouquet::class, \Symfony\Component\Uid\Uuid::fromString($bouquetId));
+        } catch (\InvalidArgumentException) {
+            $bouquet = null;
+        }
+        if (!$bouquet instanceof Bouquet || !$bouquet->tenant()->id()->equals($line->tenant()->id())) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Bouquet not found.');
+        }
+
+        $existing = $this->em->getRepository(LineBouquet::class)->findOneBy(['line' => $line, 'bouquet' => $bouquet]);
+        if ($existing === null) {
+            $this->em->persist(new LineBouquet($line, $bouquet));
+            $this->em->flush();
+        }
+
+        return new JsonResponse(['data' => $this->assignedBouquets($line)]);
+    }
+
+    #[Route('/api/v1/lines/{id}/bouquets/{bouquetId}', name: 'api_line_bouquets_remove', methods: ['DELETE'])]
+    public function removeBouquet(string $id, string $bouquetId): JsonResponse
+    {
+        $line = $this->find($id);
+        if ($line === null) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Line not found.');
+        }
+
+        try {
+            $bouquet = $this->em->find(Bouquet::class, \Symfony\Component\Uid\Uuid::fromString($bouquetId));
+        } catch (\InvalidArgumentException) {
+            $bouquet = null;
+        }
+        if ($bouquet instanceof Bouquet) {
+            $link = $this->em->getRepository(LineBouquet::class)->findOneBy(['line' => $line, 'bouquet' => $bouquet]);
+            if ($link !== null) {
+                $this->em->remove($link);
+                $this->em->flush();
+            }
+        }
+
+        return new JsonResponse(['data' => $this->assignedBouquets($line)]);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function assignedBouquets(Line $line): array
+    {
+        $links = $this->em->getRepository(LineBouquet::class)->findBy(['line' => $line]);
+
+        return array_map(static fn (LineBouquet $link): array => [
+            'id' => $link->bouquet()->id()->toRfc4122(),
+            'name' => $link->bouquet()->name(),
+        ], $links);
+    }
+
     private function find(string $id): ?Line
     {
         $tenant = $this->tenant();
@@ -164,7 +267,17 @@ final class LineController
             return null;
         }
 
-        return $line instanceof Line && $line->tenant()->id()->equals($tenant->id()) ? $line : null;
+        if (!$line instanceof Line || !$line->tenant()->id()->equals($tenant->id())) {
+            return null;
+        }
+        if (!$this->security->isGranted('ROLE_ADMIN')) {
+            $actor = $this->security->getUser();
+            if (!$actor instanceof User || $line->owner() === null || !$line->owner()->id()->equals($actor->id())) {
+                return null;
+            }
+        }
+
+        return $line;
     }
 
     private function tenant(): ?Tenant
@@ -185,6 +298,8 @@ final class LineController
             'max_connections' => $line->maxConnections(),
             'expires_at' => $line->expiresAt()?->format(\DATE_ATOM),
             'status' => $line->status(),
+            'owner_id' => $line->owner()?->id()->toRfc4122(),
+            'owner_email' => $line->owner()?->email(),
             'created_at' => $line->createdAt()->format(\DATE_ATOM),
         ];
     }

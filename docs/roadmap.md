@@ -37,7 +37,8 @@
 - [x] Series Xtream compatibility (`get_series`, `get_series_info`, `/series`)
 - [x] EPG import/export (XMLTV)
 - [x] Bouquets with ordered stream membership
-- [ ] Categories and line-bouquet assignment
+- [x] Line-bouquet assignment and Xtream catalog filtering
+- [x] Reseller line ownership
 - [x] Reseller prepaid credit + wallet ledger
 - [x] Plans, draft invoices and wallet-charged payments
 - [ ] Tax, renewals, PDF invoices and payment providers

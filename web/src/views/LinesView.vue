@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { api, type Line } from '../services/api'
+import { api, type Bouquet, type Line, type Reseller } from '../services/api'
 
 const lines = ref<Line[]>([])
+const resellers = ref<Reseller[]>([])
+const bouquets = ref<Bouquet[]>([])
+const bouquetLine = ref<Line | null>(null)
+const lineBouquetIds = ref<string[]>([])
 const loading = ref(true)
 const error = ref('')
 const showForm = ref(false)
@@ -12,6 +16,7 @@ const form = reactive({
   password: '',
   max_connections: 1,
   expires_at: '',
+  owner_id: '',
 })
 
 const activeCount = computed(() => lines.value.filter((line) => line.status === 'active').length)
@@ -20,6 +25,11 @@ async function load(): Promise<void> {
   loading.value = true
   try {
     lines.value = (await api.lines()).data
+    try {
+      resellers.value = (await api.resellers()).data
+    } catch {
+      resellers.value = []
+    }
   } catch (exception) {
     error.value = exception instanceof Error ? exception.message : 'Failed to load lines'
   } finally {
@@ -35,11 +45,13 @@ async function create(): Promise<void> {
       password: form.password,
       max_connections: form.max_connections,
       expires_at: form.expires_at || null,
+      owner_id: form.owner_id || null,
     })
     createdSecret.value = { username: line.username, secret: line.secret }
     form.username = ''
     form.password = ''
     form.expires_at = ''
+    form.owner_id = ''
     showForm.value = false
     await load()
   } catch (exception) {
@@ -67,6 +79,22 @@ async function remove(line: Line): Promise<void> {
 
 function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleDateString() : 'Never'
+}
+
+async function openBouquets(line: Line): Promise<void> {
+  bouquetLine.value = line
+  const [all, assigned] = await Promise.all([api.bouquets(), api.lineBouquets(line.id)])
+  bouquets.value = all.data
+  lineBouquetIds.value = assigned.data.map((bouquet) => bouquet.id)
+}
+
+async function toggleBouquet(bouquet: Bouquet): Promise<void> {
+  if (!bouquetLine.value) return
+  const assigned = lineBouquetIds.value.includes(bouquet.id)
+  const response = assigned
+    ? await api.removeLineBouquet(bouquetLine.value.id, bouquet.id)
+    : await api.addLineBouquet(bouquetLine.value.id, bouquet.id)
+  lineBouquetIds.value = response.data.map((item) => item.id)
 }
 
 onMounted(load)
@@ -108,6 +136,13 @@ onMounted(load)
           Expires
           <input v-model="form.expires_at" type="date" />
         </label>
+        <label>
+          Owner
+          <select v-model="form.owner_id">
+            <option value="">Unassigned</option>
+            <option v-for="reseller in resellers" :key="reseller.id" :value="reseller.id">{{ reseller.email }}</option>
+          </select>
+        </label>
         <button class="primary" type="submit">Create line</button>
       </form>
 
@@ -118,6 +153,7 @@ onMounted(load)
             <th>Status</th>
             <th>Connections</th>
             <th>Expires</th>
+            <th>Owner</th>
             <th></th>
           </tr>
         </thead>
@@ -127,17 +163,40 @@ onMounted(load)
             <td><span :class="['badge', line.status]">{{ line.status }}</span></td>
             <td>{{ line.max_connections }}</td>
             <td>{{ formatDate(line.expires_at) }}</td>
+            <td class="muted">{{ line.owner_email || '—' }}</td>
             <td class="actions">
+              <button class="link-button" @click="openBouquets(line)">Bouquets</button>
               <button class="link-button" @click="editLimit(line)">Limit</button>
               <button class="link-button" @click="toggle(line)">{{ line.status === 'active' ? 'Disable' : 'Enable' }}</button>
               <button class="link-button danger" @click="remove(line)">Delete</button>
             </td>
           </tr>
           <tr v-if="!loading && lines.length === 0">
-            <td colspan="5" class="muted">No lines yet.</td>
+            <td colspan="6" class="muted">No lines yet.</td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div v-if="bouquetLine" class="card">
+      <div class="card-head">
+        <div>
+          <h2>Bouquets · {{ bouquetLine.username }}</h2>
+          <p class="muted">If no bouquet is assigned, the line sees the whole tenant catalog.</p>
+        </div>
+        <button class="link-button" @click="bouquetLine = null">Close</button>
+      </div>
+      <div class="chips">
+        <label v-for="bouquet in bouquets" :key="bouquet.id" class="chip">
+          <input
+            type="checkbox"
+            :checked="lineBouquetIds.includes(bouquet.id)"
+            @change="toggleBouquet(bouquet)"
+          />
+          {{ bouquet.name }}
+        </label>
+        <span v-if="bouquets.length === 0" class="muted">No bouquets created yet.</span>
+      </div>
     </div>
   </section>
 </template>

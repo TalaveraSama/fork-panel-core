@@ -60,8 +60,8 @@ See [docs/architecture.md](docs/architecture.md), the
   episodes and signed-grant player.
 - VOD metadata, series episodes and S3/MinIO presigned upload/download.
 - EPG: XMLTV import, channel/programme APIs and player XMLTV export.
-- Bouquets: tenant groups with ordered stream membership.
-- Resellers: role, prepaid credit and append-only wallet ledger.
+- Bouquets: tenant groups with ordered stream membership, assigned to lines.
+- Resellers: role, prepaid credit, wallet ledger and line ownership.
 - Billing: plans, draft invoices and wallet-charged payments.
 - Legacy migration: `app:import-legacy` for users, lines, streams and bouquets.
 - Operations assets: production nginx TLS/rate-limit config, backup script +
@@ -73,7 +73,6 @@ See [docs/architecture.md](docs/architecture.md), the
 ## Not implemented yet
 
 - Tax, renewals, PDF invoices and payment providers.
-- Reseller-owned lines and line-bouquet assignment.
 - Deployed TLS, backup drills, HA failover and capacity certification (the
   configs/scripts exist, but production execution is still pending).
 - Executed production data migration/cutover (the import command exists).
