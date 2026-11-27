@@ -35,8 +35,9 @@
 - [x] Movies/series metadata and episodes
 - [x] S3/MinIO presigned uploads and `s3://` sources
 - [x] Series Xtream compatibility (`get_series`, `get_series_info`, `/series`)
-- [ ] Categories and EPG import/export
-- [ ] Bouquets and playlist generation
+- [x] EPG import/export (XMLTV)
+- [x] Bouquets with ordered stream membership
+- [ ] Categories and line-bouquet assignment
 - [ ] Reseller wallets, credits, invoices
 
 ## Phase 4 — Scale and operations

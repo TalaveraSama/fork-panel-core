@@ -41,6 +41,33 @@ export interface Episode {
   created_at: string
 }
 
+export interface EpgChannel {
+  id: string
+  epg_id: string
+  name: string
+  icon: string | null
+  stream_id: string | null
+}
+
+export interface EpgProgramme {
+  id: string
+  channel_id: string
+  channel_epg_id: string
+  title: string
+  description: string | null
+  start_at: string
+  end_at: string
+}
+
+export interface Bouquet {
+  id: string
+  name: string
+  description: string | null
+  enabled: boolean
+  created_at: string
+  streams: Array<{ id: string; name: string; kind: string }>
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -58,7 +85,7 @@ function token(): string | null {
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers)
   headers.set('Accept', 'application/json')
-  if (options.body) headers.set('Content-Type', 'application/json')
+  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   const bearer = token()
   if (bearer) headers.set('Authorization', `Bearer ${bearer}`)
 
@@ -113,4 +140,24 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ filename, content_type: contentType }),
     }),
+  epgChannels: () => request<{ data: EpgChannel[] }>('/api/v1/epg/channels'),
+  epgProgrammes: (channelId?: string) =>
+    request<{ data: EpgProgramme[] }>(`/api/v1/epg/programmes${channelId ? `?channel_id=${channelId}` : ''}`),
+  importEpg: (xml: string) =>
+    request<{ data: { channels: number; programmes: number } }>('/api/v1/epg/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/xml' },
+      body: xml,
+    }),
+  bouquets: () => request<{ data: Bouquet[] }>('/api/v1/bouquets'),
+  createBouquet: (name: string, description = '') =>
+    request<Bouquet>('/api/v1/bouquets', { method: 'POST', body: JSON.stringify({ name, description }) }),
+  addBouquetStream: (id: string, streamId: string) =>
+    request<Bouquet>(`/api/v1/bouquets/${id}/streams`, {
+      method: 'POST',
+      body: JSON.stringify({ stream_id: streamId }),
+    }),
+  removeBouquetStream: (id: string, streamId: string) =>
+    request<Bouquet>(`/api/v1/bouquets/${id}/streams/${streamId}`, { method: 'DELETE' }),
+  deleteBouquet: (id: string) => request<void>(`/api/v1/bouquets/${id}`, { method: 'DELETE' }),
 }

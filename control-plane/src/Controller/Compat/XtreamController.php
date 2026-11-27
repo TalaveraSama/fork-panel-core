@@ -84,11 +84,48 @@ final class XtreamController
     #[Route('/xmltv.php', name: 'xtream_xmltv', methods: ['GET'])]
     public function xmltv(Request $request): Response
     {
-        if ($this->line($request) === null) {
+        $line = $this->line($request);
+        if ($line === null) {
             return new Response('Not found', 404);
         }
 
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<tv generator-info-name="fork-panel-core"></tv>';
+        $channels = $this->em->getRepository(\App\Entity\EpgChannel::class)->findBy(
+            ['tenant' => $line->tenant()],
+            ['name' => 'ASC']
+        );
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<tv generator-info-name="fork-panel-core">' . "\n";
+        foreach ($channels as $channel) {
+            $xml .= sprintf(
+                "  <channel id=\"%s\"><display-name>%s</display-name>%s</channel>\n",
+                $this->xml($channel->epgId()),
+                $this->xml($channel->name()),
+                $channel->icon() !== null ? '<icon src="' . $this->xml($channel->icon()) . '"/>' : ''
+            );
+        }
+
+        $from = new \DateTimeImmutable('-2 hours');
+        $programmes = array_filter(
+            $this->em->getRepository(\App\Entity\EpgProgramme::class)->findBy(
+                ['tenant' => $line->tenant()],
+                ['startAt' => 'ASC'],
+                5000
+            ),
+            static fn (\App\Entity\EpgProgramme $programme): bool => $programme->endAt() >= $from
+        );
+
+        foreach ($programmes as $programme) {
+            $xml .= sprintf(
+                "  <programme start=\"%s\" stop=\"%s\" channel=\"%s\"><title>%s</title><desc>%s</desc></programme>\n",
+                $programme->startAt()->format('YmdHis O'),
+                $programme->endAt()->format('YmdHis O'),
+                $this->xml($programme->channel()->epgId()),
+                $this->xml($programme->title()),
+                $this->xml((string) ($programme->description() ?? ''))
+            );
+        }
+
+        $xml .= '</tv>';
 
         return new Response($xml, 200, ['Content-Type' => 'application/xml; charset=utf-8']);
     }
@@ -372,5 +409,10 @@ final class XtreamController
     private function escape(string $value): string
     {
         return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    private function xml(?string $value): string
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8');
     }
 }

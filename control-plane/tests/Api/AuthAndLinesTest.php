@@ -282,6 +282,81 @@ final class AuthAndLinesTest extends WebTestCase
         self::assertResponseStatusCodeSame(302);
     }
 
+    public function testEpgImportAndBouquet(): void
+    {
+        [$client] = $this->seed();
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token']];
+
+        $client->jsonRequest('POST', '/api/v1/lines', [
+            'username' => 'epg-line',
+            'password' => 'epg-secret-123',
+        ], $headers);
+        $line = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $client->jsonRequest('POST', '/api/v1/streams', [
+            'name' => 'EPG Channel',
+            'kind' => 'live',
+            'source_url' => 'https://origin.example.com/live.m3u8',
+        ], $headers);
+        $stream = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $xmltv = <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<tv>
+  <channel id="galaxya.tv"><display-name>Galaxya TV</display-name><icon src="https://img.example.com/g.png"/></channel>
+  <programme start="20261127060000 +0000" stop="20261127070000 +0000" channel="galaxya.tv">
+    <title>Morning News</title><desc>News bulletin</desc>
+  </programme>
+</tv>
+XML;
+
+        $client->request(
+            'POST',
+            '/api/v1/epg/import',
+            [],
+            [],
+            $headers + ['CONTENT_TYPE' => 'application/xml'],
+            $xmltv
+        );
+        self::assertResponseIsSuccessful();
+        $import = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(1, $import['data']['channels']);
+        self::assertSame(1, $import['data']['programmes']);
+
+        $client->request('GET', '/api/v1/epg/channels', [], [], $headers);
+        self::assertResponseIsSuccessful();
+        $channels = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(1, $channels['data']);
+
+        $client->request('GET', '/api/v1/epg/programmes', [], [], $headers);
+        self::assertResponseIsSuccessful();
+        $programmeList = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(1, $programmeList['data']);
+
+        $client->request('GET', '/xmltv.php?username=epg-line&password=epg-secret-123');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Morning News', (string) $client->getResponse()->getContent());
+
+        $client->jsonRequest('POST', '/api/v1/bouquets', [
+            'name' => 'Basic',
+            'description' => 'Basic bouquet',
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $bouquet = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $client->jsonRequest('POST', '/api/v1/bouquets/' . $bouquet['id'] . '/streams', [
+            'stream_id' => $stream['id'],
+        ], $headers);
+        self::assertResponseIsSuccessful();
+        $updated = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(1, $updated['streams']);
+    }
+
     public function testTenantIsolationOnLineLookup(): void
     {
         [$client, $em] = $this->seed();

@@ -10,6 +10,8 @@ Original Vue 3 + TypeScript admin shell for Fork Panel Core.
 - Streams: list, create, enable/disable, delete.
 - Movies: catalog cards, metadata, S3/HTTP sources and player.
 - Series: series list, episode management and episode playback.
+- EPG: XMLTV import, channel/programme browser.
+- Bouquets: create and curate stream groups.
 - Player: select a line, request a signed grant, play HLS with hls.js.
 - Docker image with nginx reverse proxy for `/api` and `/v1`.
 

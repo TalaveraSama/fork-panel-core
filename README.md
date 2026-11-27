@@ -59,6 +59,8 @@ See [docs/architecture.md](docs/architecture.md), the
 - Vue 3 panel shell: login, dashboard, lines, streams, movies, series detail,
   episodes and signed-grant player.
 - VOD metadata, series episodes and S3/MinIO presigned upload/download.
+- EPG: XMLTV import, channel/programme APIs and player XMLTV export.
+- Bouquets: tenant groups with ordered stream membership.
 - Go data plane: HLS playlist rewrite, single-flight segment cache, Range,
   SSRF allow-list, metrics.
 - PostgreSQL schema migrations, SQLite test profile, Docker Compose and CI.
@@ -66,7 +68,7 @@ See [docs/architecture.md](docs/architecture.md), the
 ## Not implemented yet
 
 - Reseller and subscriber-specific UI (admin/owner shell is done).
-- Categories, EPG, bouquets, billing and reseller credits.
+- Categories, line-bouquet assignment, billing and reseller credits.
 - Production ingress (TLS, rate limiting), HA and load tests.
 - Data migration from the legacy panel.
 

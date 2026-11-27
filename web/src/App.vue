@@ -16,6 +16,8 @@ const pageTitle = computed(() => {
     movies: 'Movies',
     series: 'Series',
     'series-detail': 'Series detail',
+    epg: 'EPG',
+    bouquets: 'Bouquets',
     player: 'Test player',
   }
   return titles[String(route.name)] ?? 'Panel'
@@ -46,6 +48,8 @@ function logout(): void {
         <router-link to="/streams" class="nav-link">Streams</router-link>
         <router-link to="/movies" class="nav-link">Movies</router-link>
         <router-link to="/series" class="nav-link">Series</router-link>
+        <router-link to="/epg" class="nav-link">EPG</router-link>
+        <router-link to="/bouquets" class="nav-link">Bouquets</router-link>
       </nav>
 
       <div class="sidebar-footer">
