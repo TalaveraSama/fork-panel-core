@@ -74,6 +74,9 @@ final class StreamController
             isset($data['year']) && $data['year'] !== '' ? (int) $data['year'] : null,
             isset($data['duration']) && $data['duration'] !== '' ? (int) $data['duration'] : null,
         );
+        if (isset($data['transcode_profile'])) {
+            $stream->setTranscodeProfile($data['transcode_profile']);
+        }
         $this->em->persist($stream);
         $this->em->flush();
 
@@ -112,6 +115,9 @@ final class StreamController
             }
             if (isset($data['enabled'])) {
                 $data['enabled'] ? $stream->enable() : $stream->disable();
+            }
+            if (isset($data['transcode_profile'])) {
+                $stream->setTranscodeProfile($data['transcode_profile']);
             }
             if (array_key_exists('description', $data) || array_key_exists('cover_url', $data)
                 || array_key_exists('year', $data) || array_key_exists('duration', $data)) {
@@ -183,6 +189,7 @@ final class StreamController
             'cover_url' => $stream->coverUrl(),
             'year' => $stream->year(),
             'duration' => $stream->duration(),
+            'transcode_profile' => $stream->transcodeProfile(),
             'enabled' => $stream->enabled(),
             'created_at' => $stream->createdAt()->format(\DATE_ATOM),
         ];

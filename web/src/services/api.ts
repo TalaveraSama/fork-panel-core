@@ -27,6 +27,7 @@ export interface Stream {
   cover_url: string | null
   year: number | null
   duration: number | null
+  transcode_profile: string | null
   enabled: boolean
   created_at: string
 }
@@ -130,6 +131,29 @@ export interface LibraryScanResult {
   errors: string[]
   samples: Array<{ type: string; name: string; source: string }>
   dry_run: boolean
+}
+
+export interface TranscodeProfile {
+  id: string
+  name: string
+  video_codec: string
+  video_preset: string | null
+  video_crf: number | null
+  video_bitrate: string | null
+  audio_codec: string
+  audio_bitrate: string | null
+  audio_channels: number
+  extra_args: string | null
+  enabled: boolean
+  created_at: string
+}
+
+export interface FfmpegSettings {
+  binary: string
+  probe: string
+  hwaccel: string
+  threads: number
+  tmp_dir: string
 }
 
 export class ApiError extends Error {
@@ -282,6 +306,21 @@ export const api = {
     ),
   scanLibrary: (body: Record<string, unknown>) =>
     request<{ data: LibraryScanResult }>('/api/v1/library/scan', { method: 'POST', body: JSON.stringify(body) }),
+  transcodeProfiles: () => request<{ data: TranscodeProfile[] }>('/api/v1/transcode-profiles'),
+  createTranscodeProfile: (body: Record<string, unknown>) =>
+    request<TranscodeProfile>('/api/v1/transcode-profiles', { method: 'POST', body: JSON.stringify(body) }),
+  updateTranscodeProfile: (id: string, body: Record<string, unknown>) =>
+    request<TranscodeProfile>(`/api/v1/transcode-profiles/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteTranscodeProfile: (id: string) => request<void>(`/api/v1/transcode-profiles/${id}`, { method: 'DELETE' }),
+  ffmpegSettings: () => request<FfmpegSettings>('/api/v1/settings/ffmpeg'),
+  saveFfmpegSettings: (body: Record<string, unknown>) =>
+    request<FfmpegSettings>('/api/v1/settings/ffmpeg', { method: 'PUT', body: JSON.stringify(body) }),
+  modules: () => request<{ data: Array<{ id: string; key: string; name: string; version: string; enabled: boolean; config: unknown; installed_at: string }> }>('/api/v1/modules'),
+  createModule: (body: Record<string, unknown>) =>
+    request<Record<string, unknown>>('/api/v1/modules', { method: 'POST', body: JSON.stringify(body) }),
+  updateModule: (id: string, body: Record<string, unknown>) =>
+    request<Record<string, unknown>>(`/api/v1/modules/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteModule: (id: string) => request<void>(`/api/v1/modules/${id}`, { method: 'DELETE' }),
   users: (page = 1, perPage = 100, q = '') =>
     request<{ data: Array<{ id: string; email: string; role: string; enabled: boolean; credit_cents: number; created_at: string }>; meta: { page: number; per_page: number; total: number } }>(
       `/api/v1/users?page=${page}&per_page=${perPage}${q ? `&q=${encodeURIComponent(q)}` : ''}`,

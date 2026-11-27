@@ -6,6 +6,7 @@ namespace App\Controller\Api;
 
 use App\Entity\Tenant;
 use App\Entity\User;
+use App\Settings\FfmpegSettings;
 use App\Settings\SettingsService;
 use App\Settings\TmdbClient;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,10 +21,11 @@ final class SettingsController
     private const TEXT_KEYS = ['panel_name', 'media_base_url', 'scanner_extensions'];
 
     public function __construct(
+        private readonly EntityManagerInterface $em,
         private readonly Security $security,
         private readonly SettingsService $settings,
         private readonly TmdbClient $tmdb,
-        private readonly EntityManagerInterface $em,
+        private readonly FfmpegSettings $ffmpegSettings,
     ) {
     }
 
@@ -31,7 +33,7 @@ final class SettingsController
     public function get(): JsonResponse
     {
         $tenant = $this->tenant();
-        if ($tenant === null || !$this->security->isGranted('ROLE_ADMIN')) {
+        if ($tenant === null || !$this->canManage()) {
             return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
         }
 
@@ -51,7 +53,7 @@ final class SettingsController
     public function update(Request $request): JsonResponse
     {
         $tenant = $this->tenant();
-        if ($tenant === null || !$this->security->isGranted('ROLE_ADMIN')) {
+        if ($tenant === null || !$this->canManage()) {
             return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
         }
 
@@ -76,7 +78,6 @@ final class SettingsController
             }
         }
 
-        $this->settings->set($tenant, 'updated_at', (new \DateTimeImmutable())->format(\DATE_ATOM));
         $this->em->flush();
 
         return $this->get();
@@ -86,7 +87,7 @@ final class SettingsController
     public function tmdbTest(Request $request): JsonResponse
     {
         $tenant = $this->tenant();
-        if ($tenant === null || !$this->security->isGranted('ROLE_ADMIN')) {
+        if ($tenant === null || !$this->canManage()) {
             return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
         }
 
@@ -101,11 +102,46 @@ final class SettingsController
         ]);
     }
 
+    #[Route('/api/v1/settings/ffmpeg', name: 'api_settings_ffmpeg_get', methods: ['GET'])]
+    public function getFfmpeg(): JsonResponse
+    {
+        $tenant = $this->tenant();
+        if ($tenant === null || !$this->canManage()) {
+            return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
+        }
+
+        return new JsonResponse($this->ffmpegSettings->get($tenant));
+    }
+
+    #[Route('/api/v1/settings/ffmpeg', name: 'api_settings_ffmpeg_put', methods: ['PUT'])]
+    public function putFfmpeg(Request $request): JsonResponse
+    {
+        $tenant = $this->tenant();
+        if ($tenant === null || !$this->canManage()) {
+            return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
+        }
+
+        $data = json_decode($request->getContent(), true);
+        if (!is_array($data)) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Invalid JSON body.');
+        }
+
+        $this->ffmpegSettings->set($tenant, $data);
+        $this->em->flush();
+
+        return $this->getFfmpeg();
+    }
+
     private function tenant(): ?Tenant
     {
         $user = $this->security->getUser();
 
         return $user instanceof User ? $user->tenant() : null;
+    }
+
+    private function canManage(): bool
+    {
+        return $this->security->isGranted('ROLE_ADMIN');
     }
 
     private function problem(int $status, string $detail): JsonResponse

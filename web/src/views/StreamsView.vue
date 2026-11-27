@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { api, type Stream } from '../services/api'
+import { api, type Stream, type TranscodeProfile } from '../services/api'
 import Pagination from '../components/Pagination.vue'
 
 const streams = ref<Stream[]>([])
+const profiles = ref<TranscodeProfile[]>([])
 const loading = ref(true)
 const error = ref('')
 const showForm = ref(false)
@@ -14,6 +15,7 @@ const form = reactive({
   name: '',
   kind: 'live',
   source_url: '',
+  transcode_profile: 'copy',
 })
 
 async function load(): Promise<void> {
@@ -22,6 +24,7 @@ async function load(): Promise<void> {
     const response = await api.streams(page.value, perPage)
     streams.value = response.data
     total.value = response.meta.total
+    profiles.value = (await api.transcodeProfiles()).data
   } catch (exception) {
     error.value = exception instanceof Error ? exception.message : 'Failed to load streams'
   } finally {
@@ -40,6 +43,7 @@ async function create(): Promise<void> {
     await api.createStream({ ...form })
     form.name = ''
     form.source_url = ''
+    form.transcode_profile = 'copy'
     showForm.value = false
     await load()
   } catch (exception) {
@@ -56,6 +60,10 @@ async function remove(stream: Stream): Promise<void> {
   if (!window.confirm(`Delete stream ${stream.name}?`)) return
   await api.deleteStream(stream.id)
   await load()
+}
+
+function profileName(stream: Stream): string {
+  return stream.transcode_profile || 'copy'
 }
 
 onMounted(load)
@@ -91,6 +99,13 @@ onMounted(load)
           Source URL
           <input v-model="form.source_url" type="url" required placeholder="https://origin.example.com/live.m3u8" />
         </label>
+        <label class="span-2">
+          Transcoding profile
+          <select v-model="form.transcode_profile">
+            <option value="copy">copy (passthrough / no transcode)</option>
+            <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }} ({{ profile.video_codec }}/{{ profile.audio_codec }})</option>
+          </select>
+        </label>
         <button class="primary" type="submit">Create stream</button>
       </form>
 
@@ -99,6 +114,7 @@ onMounted(load)
           <tr>
             <th>Name</th>
             <th>Kind</th>
+            <th>Transcode</th>
             <th>Status</th>
             <th>Source</th>
             <th></th>
@@ -108,6 +124,7 @@ onMounted(load)
           <tr v-for="stream in streams" :key="stream.id">
             <td><strong>{{ stream.name }}</strong></td>
             <td><span class="pill">{{ stream.kind }}</span></td>
+            <td><span class="badge">{{ profileName(stream) }}</span></td>
             <td>
               <span :class="['dot', stream.enabled ? 'on' : 'off']"></span>
               {{ stream.enabled ? 'Enabled' : 'Disabled' }}
@@ -120,7 +137,7 @@ onMounted(load)
             </td>
           </tr>
           <tr v-if="!loading && streams.length === 0">
-            <td colspan="5" class="muted">No streams yet.</td>
+            <td colspan="6" class="muted">No streams yet.</td>
           </tr>
         </tbody>
       </table>

@@ -15,6 +15,9 @@ import BillingView from './views/BillingView.vue'
 import SettingsView from './views/SettingsView.vue'
 import LibraryView from './views/LibraryView.vue'
 import UsersView from './views/UsersView.vue'
+import TranscodeProfilesView from './views/TranscodeProfilesView.vue'
+import FfmpegSettingsView from './views/FfmpegSettingsView.vue'
+import ModulesView from './views/ModulesView.vue'
 import PlayerView from './views/PlayerView.vue'
 
 export const pinia = createPinia()
@@ -35,7 +38,10 @@ export const router = createRouter({
     { path: '/billing', name: 'billing', component: BillingView },
     { path: '/library', name: 'library', component: LibraryView },
     { path: '/users', name: 'users', component: UsersView },
+    { path: '/transcode-profiles', name: 'transcode-profiles', component: TranscodeProfilesView },
     { path: '/settings', name: 'settings', component: SettingsView },
+    { path: '/settings/ffmpeg', name: 'ffmpeg-settings', component: FfmpegSettingsView },
+    { path: '/modules', name: 'modules', component: ModulesView },
     { path: '/streams/:id/player', name: 'player', component: PlayerView, props: true },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

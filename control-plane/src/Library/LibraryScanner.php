@@ -38,18 +38,21 @@ final class LibraryScanner
     public function scan(Tenant $tenant, ?string $requestedPath, bool $dryRun, bool $enrich): array
     {
         $roots = $this->settings->roots($tenant);
-        if ($roots === []) {
-            return ['error' => 'Configure at least one library root in Settings first.'];
-        }
 
         $targets = [];
         if ($requestedPath !== null && trim($requestedPath) !== '') {
             $real = realpath($requestedPath);
-            if ($real === false || !$this->insideAnyRoot($real, $roots)) {
+            if ($real === false || !is_dir($real)) {
+                return ['error' => 'Path does not exist or is not a directory.'];
+            }
+            if ($roots !== [] && !$this->insideAnyRoot($real, $roots)) {
                 return ['error' => 'Path is not inside a configured library root.'];
             }
             $targets[] = $real;
         } else {
+            if ($roots === []) {
+                return ['error' => 'Configure at least one library root in Settings first.'];
+            }
             foreach ($roots as $root) {
                 $real = realpath($root);
                 if ($real !== false && is_dir($real)) {

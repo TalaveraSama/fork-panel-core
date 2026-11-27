@@ -26,6 +26,9 @@ const pageTitle = computed(() => {
     library: 'Library',
     users: 'Users',
     settings: 'Settings',
+    'ffmpeg-settings': 'FFmpeg Settings',
+    'transcode-profiles': 'Transcode Profiles',
+    modules: 'Modules',
     player: 'Test player',
   }
   return titles[String(route.name)] ?? 'Panel'
@@ -156,6 +159,21 @@ function logout(): void {
             <li v-if="canManage" class="nav-item">
               <router-link to="/settings" class="nav-link" :class="{ active: isActive('/settings') }">
                 <i class="nav-icon fas fa-cogs"></i><p>Settings</p>
+              </router-link>
+            </li>
+            <li v-if="canManage" class="nav-item">
+              <router-link to="/transcode-profiles" class="nav-link" :class="{ active: isActive('/transcode-profiles') }">
+                <i class="nav-icon fas fa-cogs"></i><p>Transcode Profiles</p>
+              </router-link>
+            </li>
+            <li v-if="canManage" class="nav-item">
+              <router-link to="/modules" class="nav-link" :class="{ active: isActive('/modules') }">
+                <i class="nav-icon fas fa-puzzle-piece"></i><p>Modules</p>
+              </router-link>
+            </li>
+            <li v-if="canManage" class="nav-item">
+              <router-link to="/settings/ffmpeg" class="nav-link" :class="{ active: isActive('/settings/ffmpeg') }">
+                <i class="nav-icon fas fa-microchip"></i><p>FFmpeg Settings</p>
               </router-link>
             </li>
           </ul>

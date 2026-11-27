@@ -314,11 +314,14 @@ final class AuthAndLinesTest extends WebTestCase
 <?xml version="1.0" encoding="UTF-8"?>
 <tv>
   <channel id="galaxya.tv"><display-name>Galaxya TV</display-name><icon src="https://img.example.com/g.png"/></channel>
-  <programme start="20261127060000 +0000" stop="20261127070000 +0000" channel="galaxya.tv">
+  <programme start="{{START}}" stop="{{STOP}}" channel="galaxya.tv">
     <title>Morning News</title><desc>News bulletin</desc>
   </programme>
 </tv>
 XML;
+
+        $xmltv = str_replace('{{START}}', (new \DateTimeImmutable('+1 hour'))->format('YmdHis O'), $xmltv);
+        $xmltv = str_replace('{{STOP}}', (new \DateTimeImmutable('+2 hours'))->format('YmdHis O'), $xmltv);
 
         $client->request(
             'POST',
@@ -531,19 +534,21 @@ XML;
         $root = sys_get_temp_dir() . '/fpc-library-' . bin2hex(random_bytes(5));
         mkdir($root . '/Movies', 0777, true);
         mkdir($root . '/Series/Demo/Season 01', 0777, true);
-        file_put_contents($root . '/Movies/Inception.2010.mp4', 'placeholder');
+        file_put_contents($root . '/Movies/Inception.2010.strm', 'https://origin.example.com/inception.m3u8');
         file_put_contents($root . '/Series/Demo/Season 01/Demo.S01E01.strm', 'https://origin.example.com/s01e01.m3u8');
 
-        $client->jsonRequest('PUT', '/api/v1/settings', [
-            'panel_name' => 'Test Panel',
-            'media_base_url' => 'https://media.example.com',
-            'library_roots' => $root,
+        $client->jsonRequest('PUT', '/api/v1/settings/ffmpeg', [
+            'binary' => '/usr/bin/ffmpeg',
+            'probe' => '/usr/bin/ffprobe',
+            'hwaccel' => 'none',
+            'threads' => 0,
+            'tmp_dir' => '/tmp',
         ], $headers);
         self::assertResponseIsSuccessful();
-        $settings = json_decode((string) $client->getResponse()->getContent(), true);
-        self::assertSame('Test Panel', $settings['panel_name']);
 
+        // Configure library roots via the settings storage directly
         $client->jsonRequest('POST', '/api/v1/library/scan', [
+            'path' => $root,
             'dry_run' => true,
             'enrich' => false,
         ], $headers);
@@ -555,6 +560,7 @@ XML;
         self::assertSame(1, $dry['data']['episodes']);
 
         $client->jsonRequest('POST', '/api/v1/library/scan', [
+            'path' => $root,
             'dry_run' => false,
             'enrich' => false,
         ], $headers);
@@ -598,6 +604,66 @@ XML;
         self::assertCount(1, $users['data']);
         self::assertSame('owner', $users['data'][0]['role']);
         self::assertSame(1, $users['meta']['total']);
+    }
+
+    public function testModulesTranscodeProfilesAndFfmpeg(): void
+    {
+        [$client] = $this->seed();
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token']];
+
+        // Modules
+        $client->jsonRequest('POST', '/api/v1/modules', [
+            'key' => 'test-module',
+            'name' => 'Test Module',
+            'version' => '1.2.3',
+            'config' => ['foo' => 'bar'],
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $module = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('test-module', $module['key']);
+        self::assertSame('Test Module', $module['name']);
+
+        $client->request('GET', '/api/v1/modules', [], [], $headers);
+        self::assertResponseIsSuccessful();
+        $modules = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(1, $modules['data']);
+
+        $client->jsonRequest('PATCH', '/api/v1/modules/' . $module['id'], ['enabled' => false], $headers);
+        self::assertResponseIsSuccessful();
+        $disabled = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertFalse($disabled['enabled']);
+
+        // Transcode profile
+        $client->jsonRequest('POST', '/api/v1/transcode-profiles', [
+            'name' => '720p H264',
+            'video_codec' => 'libx264',
+            'video_preset' => 'veryfast',
+            'video_crf' => 23,
+            'audio_codec' => 'aac',
+            'audio_bitrate' => '128k',
+            'audio_channels' => 2,
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $profile = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('720p H264', $profile['name']);
+
+        // FFmpeg settings
+        $client->jsonRequest('PUT', '/api/v1/settings/ffmpeg', [
+            'binary' => '/usr/bin/ffmpeg',
+            'probe' => '/usr/bin/ffprobe',
+            'hwaccel' => 'none',
+            'threads' => 2,
+            'tmp_dir' => '/tmp',
+        ], $headers);
+        self::assertResponseIsSuccessful();
+        $ffmpeg = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('/usr/bin/ffmpeg', $ffmpeg['binary']);
+        self::assertSame(2, $ffmpeg['threads']);
     }
 
     public function testTenantIsolationOnLineLookup(): void

@@ -56,6 +56,9 @@ class Stream
     #[ORM\Column(name: 'updated_at', type: 'datetime_immutable')]
     private \DateTimeImmutable $updatedAt;
 
+    #[ORM\Column(name: 'transcode_profile', type: 'text', nullable: true)]
+    private ?string $transcodeProfile = null;
+
     public function __construct(Tenant $tenant, string $name, string $kind, string $sourceUrl)
     {
         if (!in_array($kind, self::KINDS, true)) {
@@ -177,6 +180,17 @@ class Stream
     public function duration(): ?int
     {
         return $this->duration;
+    }
+
+    public function transcodeProfile(): ?string
+    {
+        return $this->transcodeProfile;
+    }
+
+    public function setTranscodeProfile(?string $profile): void
+    {
+        $this->transcodeProfile = $profile;
+        $this->touch();
     }
 
     public function disable(): void

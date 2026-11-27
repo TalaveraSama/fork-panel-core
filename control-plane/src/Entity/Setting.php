@@ -24,15 +24,15 @@ class Setting
     private string $key;
 
     #[ORM\Column(name: 'setting_value', type: 'text', nullable: true)]
-    private ?string $value;
+    private ?string $value = null;
 
     #[ORM\Column(type: 'boolean')]
-    private bool $encrypted;
+    private bool $encrypted = false;
 
     #[ORM\Column(name: 'updated_at', type: 'datetime_immutable')]
     private \DateTimeImmutable $updatedAt;
 
-    public function __construct(Tenant $tenant, string $key, ?string $value, bool $encrypted)
+    public function __construct(Tenant $tenant, string $key, ?string $value = null, bool $encrypted = false)
     {
         $this->id = Uuid::v7();
         $this->tenant = $tenant;
@@ -45,6 +45,11 @@ class Setting
     public function id(): Uuid
     {
         return $this->id;
+    }
+
+    public function tenant(): Tenant
+    {
+        return $this->tenant;
     }
 
     public function key(): string
