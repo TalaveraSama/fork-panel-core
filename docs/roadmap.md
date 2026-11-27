@@ -43,11 +43,15 @@
 
 ## Phase 4 — Scale and operations
 
-- Multi-node data plane + anycast/GeoDNS
-- FFmpeg ingest/fanout, optional transcoding
-- HA Postgres, Redis Sentinel, NATS JetStream
-- SLO dashboards, on-call runbooks, disaster recovery drills
-- External penetration test and legal review
+- [x] Production nginx TLS/rate-limit config
+- [x] Encrypted-at-rest backup script and systemd timer
+- [x] HA topology blueprint
+- [x] k6 control-plane and data-plane load tests
+- [ ] Deployed TLS with real certificates
+- [ ] Backup restore drill and HA failover drill
+- [ ] Measured capacity at target concurrency
+- [ ] Multi-node data plane + anycast/GeoDNS
+- [ ] FFmpeg ingest/fanout, optional transcoding
 
 ## Definition of done (every phase)
 

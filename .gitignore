@@ -25,6 +25,7 @@ web/.vite/
 # Docker / runtime
 data/
 storage/
+backups/
 *.log
 .DS_Store
 Thumbs.db
