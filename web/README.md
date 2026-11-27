@@ -6,6 +6,7 @@ Original Vue 3 + TypeScript admin shell for Fork Panel Core.
 
 - JWT login and session bootstrap.
 - AdminLTE 3 shell with sidebar, cards, responsive tables and pagination.
+- Light/dark theme toggle persisted in `localStorage`.
 - Dashboard (lines/streams counts, recent streams).
 - Lines: paginated list (15/page), create, owner/bouquet assignment, enable/disable, delete.
 - Streams: paginated list (15/page), create, enable/disable, delete.

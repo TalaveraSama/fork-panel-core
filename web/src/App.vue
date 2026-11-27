@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
+import { applyTheme, storedTheme, type Theme } from './theme'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
+const theme = ref<Theme>(storedTheme())
 
 const publicRoute = computed(() => Boolean(route.meta.public))
 const canManage = computed(() => ['owner', 'admin'].includes(auth.user?.role ?? ''))
@@ -38,6 +40,11 @@ function toggleSidebar(): void {
   document.body.classList.toggle('sidebar-collapse')
 }
 
+function toggleTheme(): void {
+  theme.value = theme.value === 'dark' ? 'light' : 'dark'
+  applyTheme(theme.value)
+}
+
 function logout(): void {
   auth.logout()
   router.push({ name: 'login' })
@@ -60,6 +67,11 @@ function logout(): void {
       <ul class="navbar-nav ml-auto align-items-center">
         <li class="nav-item d-none d-md-inline-block">
           <span class="nav-link text-muted">tenant {{ auth.user?.tenant?.slice(0, 8) }}</span>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link btn btn-link" :title="theme === 'dark' ? 'Light mode' : 'Dark mode'" @click="toggleTheme">
+            <i :class="theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon'"></i>
+          </button>
         </li>
         <li class="nav-item">
           <button class="nav-link btn btn-link" @click="logout"><i class="fas fa-sign-out-alt mr-1"></i> Sign out</button>
