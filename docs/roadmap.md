@@ -53,7 +53,8 @@
 - [x] Legacy import command (dry-run + users/lines/streams/bouquets)
 - [x] Production VPS deployment (native nginx/PHP-FPM/PostgreSQL)
 - [x] Executed legacy migration and cutover
-- [ ] TLS with a real domain/certificate
+- [x] Self-signed IP TLS + nginx rate limits active
+- [ ] Trusted TLS with a real domain/certificate
 - [ ] Backup restore drill and HA failover drill
 - [ ] Measured capacity at target concurrency
 - [ ] Multi-node data plane + anycast/GeoDNS

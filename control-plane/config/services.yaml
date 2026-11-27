@@ -22,6 +22,7 @@ services:
             $secret: '%env(STREAM_GRANT_SECRET)%'
             $gatewayUrl: '%env(STREAM_GATEWAY_PUBLIC_URL)%'
             $ttl: '%env(int:STREAM_GRANT_TTL)%'
+            $requests: '@request_stack'
 
     App\Storage\S3Storage:
         arguments:

@@ -7,6 +7,7 @@ namespace App\Streaming;
 use App\Entity\Line;
 use App\Entity\Stream;
 use App\Storage\S3Storage;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -22,6 +23,7 @@ final class StreamGrantService
         private readonly string $gatewayUrl,
         private readonly int $ttl,
         private readonly S3Storage $s3,
+        private readonly RequestStack $requests,
     ) {
         if (strlen($this->secret) < 16) {
             throw new \InvalidArgumentException('Stream grant secret must be at least 16 bytes');
@@ -103,10 +105,20 @@ final class StreamGrantService
         $token = $body . '.' . $signature;
 
         return [
-            'url' => rtrim($this->gatewayUrl, '/') . '/v1/playlists/' . $token,
+            'url' => $this->gatewayBase() . '/v1/playlists/' . $token,
             'expires_at' => gmdate('c', $expiresAt),
             'session_id' => $sessionId,
         ];
+    }
+
+    private function gatewayBase(): string
+    {
+        $request = $this->requests->getCurrentRequest();
+        if ($request !== null) {
+            return rtrim($request->getSchemeAndHttpHost(), '/');
+        }
+
+        return rtrim($this->gatewayUrl, '/');
     }
 
     private function resolveSource(string $source): string

@@ -39,6 +39,36 @@ in front of it and use the edge config in `deploy/nginx/` before production.
 7. Create an owner:
    `php bin/console app:create-admin <email> <password> "<tenant>" <slug>`.
 
+## TLS
+
+- HTTP `80` remains active for IPTV clients (`http://81.181.198.198`).
+- HTTPS `443` is active with a **self-signed IP certificate**:
+  `https://81.181.198.198` (browser warning expected).
+- Rate limits are active on both ports; see `deploy/vps/README.md`.
+
+A trusted certificate requires a domain:
+
+1. Create DNS `A panel.example.com -> 81.181.198.198`.
+2. `certbot certonly --webroot -w /var/www/certbot -d panel.example.com`.
+3. Replace the self-signed paths in the 443 server and set `server_name`.
+4. Reload nginx; optionally redirect HTTP to HTTPS after clients move.
+5. Do not enable HSTS until the trusted certificate is verified.
+
+Without a domain, a public CA cannot issue a trusted certificate for the raw IP.
+Self-signed HTTPS is useful for the admin panel but must not be forced on IPTV
+clients.
+
+## Rate limits
+
+| Zone | Limit | Applies to |
+|---|---|---|
+| `fpc_login` | 5/min, burst 10 | login |
+| `fpc_api` | 30/s, burst 60 | panel + Xtream API |
+| `fpc_stream` | 60/s, burst 120 | `/v1/` playlists/segments |
+| `fpc_conn` | 40/IP | whole site |
+
+Violations return HTTP **429**. Tune after load testing.
+
 ## Operations
 
 - Logs: `journalctl -u fork-panel-core-data`, `/var/log/nginx`,

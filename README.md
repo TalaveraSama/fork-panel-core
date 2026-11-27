@@ -72,8 +72,9 @@ See [docs/architecture.md](docs/architecture.md), the
 
 ## Live deployment
 
-The new panel is running on the VPS at `http://81.181.198.198` (HTTP; TLS is
-pending a domain). Native deployment details are in
+The new panel is running on the VPS at `http://81.181.198.198` and
+`https://81.181.198.198` (self-signed IP certificate; trusted TLS needs a
+domain). Native deployment details are in
 [docs/vps-deployment.md](docs/vps-deployment.md).
 
 ## Not implemented yet
