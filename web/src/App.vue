@@ -13,6 +13,9 @@ const pageTitle = computed(() => {
     dashboard: 'Dashboard',
     lines: 'Lines',
     streams: 'Streams',
+    movies: 'Movies',
+    series: 'Series',
+    'series-detail': 'Series detail',
     player: 'Test player',
   }
   return titles[String(route.name)] ?? 'Panel'
@@ -41,6 +44,8 @@ function logout(): void {
         <router-link to="/" class="nav-link">Dashboard</router-link>
         <router-link to="/lines" class="nav-link">Lines</router-link>
         <router-link to="/streams" class="nav-link">Streams</router-link>
+        <router-link to="/movies" class="nav-link">Movies</router-link>
+        <router-link to="/series" class="nav-link">Series</router-link>
       </nav>
 
       <div class="sidebar-footer">

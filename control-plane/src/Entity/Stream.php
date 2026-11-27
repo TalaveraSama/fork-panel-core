@@ -31,6 +31,18 @@ class Stream
     #[ORM\Column(name: 'source_url', type: 'text')]
     private string $sourceUrl;
 
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $description = null;
+
+    #[ORM\Column(name: 'cover_url', type: 'text', nullable: true)]
+    private ?string $coverUrl = null;
+
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private ?int $year = null;
+
+    #[ORM\Column(type: 'integer', nullable: true)]
+    private ?int $duration = null;
+
     #[ORM\Column(type: 'boolean')]
     private bool $enabled = true;
 
@@ -45,8 +57,8 @@ class Stream
         if (!in_array($kind, self::KINDS, true)) {
             throw new \InvalidArgumentException('Unsupported stream kind');
         }
-        if (!self::isHttpUrl($sourceUrl)) {
-            throw new \InvalidArgumentException('Source must be an http(s) URL');
+        if (!self::isSupportedSource($sourceUrl)) {
+            throw new \InvalidArgumentException('Source must be http(s) or s3');
         }
 
         $this->id = Uuid::v7();
@@ -65,6 +77,11 @@ class Stream
         }
 
         return in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true);
+    }
+
+    public static function isSupportedSource(string $url): bool
+    {
+        return self::isHttpUrl($url) || str_starts_with($url, 's3://');
     }
 
     public function id(): Uuid
@@ -110,12 +127,41 @@ class Stream
 
     public function changeSource(string $sourceUrl): void
     {
-        if (!self::isHttpUrl($sourceUrl)) {
-            throw new \InvalidArgumentException('Source must be an http(s) URL');
+        if (!self::isSupportedSource($sourceUrl)) {
+            throw new \InvalidArgumentException('Source must be http(s) or s3');
         }
 
         $this->sourceUrl = $sourceUrl;
         $this->touch();
+    }
+
+    public function setMetadata(?string $description, ?string $coverUrl, ?int $year, ?int $duration): void
+    {
+        $this->description = $description;
+        $this->coverUrl = $coverUrl;
+        $this->year = $year;
+        $this->duration = $duration;
+        $this->touch();
+    }
+
+    public function description(): ?string
+    {
+        return $this->description;
+    }
+
+    public function coverUrl(): ?string
+    {
+        return $this->coverUrl;
+    }
+
+    public function year(): ?int
+    {
+        return $this->year;
+    }
+
+    public function duration(): ?int
+    {
+        return $this->duration;
     }
 
     public function disable(): void

@@ -21,6 +21,22 @@ export interface Stream {
   name: string
   kind: 'live' | 'movie' | 'series'
   source_url: string
+  description: string | null
+  cover_url: string | null
+  year: number | null
+  duration: number | null
+  enabled: boolean
+  created_at: string
+}
+
+export interface Episode {
+  id: string
+  stream_id: string
+  season_num: number
+  episode_num: number
+  title: string
+  source_url: string
+  duration: number
   enabled: boolean
   created_at: string
 }
@@ -81,5 +97,20 @@ export const api = {
     request<{ url: string; expires_at: string; session_id: string }>(`/api/v1/streams/${streamId}/grants`, {
       method: 'POST',
       body: JSON.stringify({ line_id: lineId }),
+    }),
+  episodes: (streamId: string) =>
+    request<{ data: Episode[] }>(`/api/v1/streams/${streamId}/episodes`),
+  createEpisode: (streamId: string, body: Record<string, unknown>) =>
+    request<Episode>(`/api/v1/streams/${streamId}/episodes`, { method: 'POST', body: JSON.stringify(body) }),
+  deleteEpisode: (id: string) => request<void>(`/api/v1/episodes/${id}`, { method: 'DELETE' }),
+  episodeGrant: (episodeId: string, lineId: string) =>
+    request<{ url: string; expires_at: string }>(`/api/v1/episodes/${episodeId}/grants`, {
+      method: 'POST',
+      body: JSON.stringify({ line_id: lineId }),
+    }),
+  presignUpload: (filename: string, contentType: string) =>
+    request<{ url: string; headers: Record<string, string>; key: string }>('/api/v1/storage/uploads', {
+      method: 'POST',
+      body: JSON.stringify({ filename, content_type: contentType }),
     }),
 }

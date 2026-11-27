@@ -6,6 +6,7 @@ namespace App\Streaming;
 
 use App\Entity\Line;
 use App\Entity\Stream;
+use App\Storage\S3Storage;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -19,7 +20,8 @@ final class StreamGrantService
     public function __construct(
         private readonly string $secret,
         private readonly string $gatewayUrl,
-        private readonly int $ttl = 300,
+        private readonly int $ttl,
+        private readonly S3Storage $s3,
     ) {
         if (strlen($this->secret) < 16) {
             throw new \InvalidArgumentException('Stream grant secret must be at least 16 bytes');
@@ -34,13 +36,38 @@ final class StreamGrantService
      */
     public function issue(Stream $stream, Line $line): array
     {
+        return $this->issueSource($stream, $line, $stream->sourceUrl());
+    }
+
+    /**
+     * Issue a grant for an episode or another media URL owned by a stream.
+     *
+     * @return array{url: string, expires_at: string, session_id: string}
+     */
+    public function issueSource(Stream $stream, Line $line, string $source): array
+    {
         $sessionId = Uuid::v7()->toRfc4122();
         $expiresAt = time() + $this->ttl;
+        $mediaUrl = $this->resolveSource($source);
+        $path = strtolower((string) parse_url($source, PHP_URL_PATH));
+        $isHls = str_contains($path, '.m3u8');
+
+        // Progressive MP4/TS goes straight to S3/HTTP so clients get native
+        // Range support. HLS goes through the gateway for playlist rewriting,
+        // segment fanout and stats.
+        if (!$isHls) {
+            return [
+                'url' => $mediaUrl,
+                'expires_at' => gmdate('c', $expiresAt),
+                'session_id' => $sessionId,
+            ];
+        }
+
         $claims = [
             'stream_id' => $stream->id()->toRfc4122(),
             'line_id' => $line->id()->toRfc4122(),
             'session_id' => $sessionId,
-            'url' => $stream->sourceUrl(),
+            'url' => $mediaUrl,
             'scope' => 'playlist',
             'exp' => $expiresAt,
         ];
@@ -54,6 +81,21 @@ final class StreamGrantService
             'expires_at' => gmdate('c', $expiresAt),
             'session_id' => $sessionId,
         ];
+    }
+
+    private function resolveSource(string $source): string
+    {
+        if (!str_starts_with($source, 's3://')) {
+            return $source;
+        }
+
+        $parts = parse_url($source);
+        $key = ltrim((string) ($parts['path'] ?? ''), '/');
+        if ($key === '') {
+            throw new \InvalidArgumentException('Invalid s3:// source');
+        }
+
+        return $this->s3->presignGet($key, max(900, $this->ttl + 300));
     }
 
     private static function base64Url(string $value): string

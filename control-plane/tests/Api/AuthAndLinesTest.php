@@ -204,6 +204,84 @@ final class AuthAndLinesTest extends WebTestCase
         self::assertStringContainsString('/v1/playlists/', (string) $client->getResponse()->headers->get('Location'));
     }
 
+    public function testSeriesEpisodesAndS3Grant(): void
+    {
+        [$client] = $this->seed();
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token']];
+
+        $client->jsonRequest('POST', '/api/v1/lines', [
+            'username' => 'series-line',
+            'password' => 'series-secret-123',
+        ], $headers);
+        $line = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $client->jsonRequest('POST', '/api/v1/streams', [
+            'name' => 'Demo Series',
+            'kind' => 'series',
+            'source_url' => 's3://vod/series/demo.m3u8',
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $series = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('series', $series['kind']);
+
+        $client->jsonRequest('POST', '/api/v1/streams/' . $series['id'] . '/episodes', [
+            'season_num' => 1,
+            'episode_num' => 1,
+            'title' => 'Pilot',
+            'source_url' => 's3://vod/series/s01e01.mp4',
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $episode = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('Pilot', $episode['title']);
+
+        $client->request('GET', '/api/v1/streams/' . $series['id'] . '/episodes', [], [], $headers);
+        self::assertResponseIsSuccessful();
+        $episodes = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(1, $episodes['data']);
+
+        $client->jsonRequest('POST', '/api/v1/streams/' . $series['id'] . '/episodes', [
+            'season_num' => 1,
+            'episode_num' => 1,
+            'title' => 'Duplicate',
+            'source_url' => 's3://vod/series/duplicate.mp4',
+        ], $headers);
+        self::assertResponseStatusCodeSame(422);
+
+        $client->jsonRequest('POST', '/api/v1/streams/' . $series['id'] . '/grants', [
+            'line_id' => $line['id'],
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $grant = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertStringContainsString('/v1/playlists/', $grant['url']);
+
+        $client->jsonRequest('POST', '/api/v1/storage/uploads', [
+            'filename' => 'movie.mp4',
+            'content_type' => 'video/mp4',
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $upload = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertArrayHasKey('url', $upload);
+        self::assertArrayHasKey('key', $upload);
+
+        $client->request('GET', '/player_api.php?username=series-line&password=series-secret-123&action=get_series');
+        self::assertResponseIsSuccessful();
+        $compatSeries = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(1, $compatSeries);
+
+        $client->request('GET', '/player_api.php?username=series-line&password=series-secret-123&action=get_series_info&series_id=' . $series['id']);
+        self::assertResponseIsSuccessful();
+        $info = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(1, $info['episodes']['1']);
+
+        $client->request('GET', '/series/series-line/series-secret-123/' . $episode['id'] . '.mp4');
+        self::assertResponseStatusCodeSame(302);
+    }
+
     public function testTenantIsolationOnLineLookup(): void
     {
         [$client, $em] = $this->seed();

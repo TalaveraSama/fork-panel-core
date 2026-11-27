@@ -63,11 +63,17 @@ final class StreamController
         if (!in_array($data['kind'], Stream::KINDS, true)) {
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Unsupported stream kind.');
         }
-        if (!Stream::isHttpUrl((string) $data['source_url'])) {
-            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'source_url must be http(s).');
+        if (!Stream::isSupportedSource((string) $data['source_url'])) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'source_url must be http(s) or s3.');
         }
 
         $stream = new Stream($tenant, (string) $data['name'], (string) $data['kind'], (string) $data['source_url']);
+        $stream->setMetadata(
+            isset($data['description']) ? (string) $data['description'] : null,
+            isset($data['cover_url']) ? (string) $data['cover_url'] : null,
+            isset($data['year']) && $data['year'] !== '' ? (int) $data['year'] : null,
+            isset($data['duration']) && $data['duration'] !== '' ? (int) $data['duration'] : null,
+        );
         $this->em->persist($stream);
         $this->em->flush();
 
@@ -106,6 +112,15 @@ final class StreamController
             }
             if (isset($data['enabled'])) {
                 $data['enabled'] ? $stream->enable() : $stream->disable();
+            }
+            if (array_key_exists('description', $data) || array_key_exists('cover_url', $data)
+                || array_key_exists('year', $data) || array_key_exists('duration', $data)) {
+                $stream->setMetadata(
+                    array_key_exists('description', $data) ? (string) $data['description'] : $stream->description(),
+                    array_key_exists('cover_url', $data) ? (string) $data['cover_url'] : $stream->coverUrl(),
+                    array_key_exists('year', $data) ? ($data['year'] !== null ? (int) $data['year'] : null) : $stream->year(),
+                    array_key_exists('duration', $data) ? ($data['duration'] !== null ? (int) $data['duration'] : null) : $stream->duration(),
+                );
             }
         } catch (\InvalidArgumentException $exception) {
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
@@ -163,6 +178,10 @@ final class StreamController
             'name' => $stream->name(),
             'kind' => $stream->kind(),
             'source_url' => $stream->sourceUrl(),
+            'description' => $stream->description(),
+            'cover_url' => $stream->coverUrl(),
+            'year' => $stream->year(),
+            'duration' => $stream->duration(),
             'enabled' => $stream->enabled(),
             'created_at' => $stream->createdAt()->format(\DATE_ATOM),
         ];

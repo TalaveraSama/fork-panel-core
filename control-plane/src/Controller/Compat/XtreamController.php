@@ -44,7 +44,9 @@ final class XtreamController
             'get_live_streams' => $this->liveStreams($line),
             'get_vod_categories' => [['category_id' => '1', 'category_name' => 'VOD', 'parent_id' => 0]],
             'get_vod_streams' => $this->vodStreams($line),
-            'get_series_categories', 'get_series' => [],
+            'get_series_categories' => [['category_id' => '1', 'category_name' => 'Series', 'parent_id' => 0]],
+            'get_series' => $this->seriesList($line),
+            'get_series_info' => $this->seriesInfo($line, (string) $request->query->get('series_id', '')),
             'get_short_epg', 'get_simple_data_table' => ['epg_listings' => []],
             default => [],
         });
@@ -105,6 +107,24 @@ final class XtreamController
         }
 
         $grant = $this->grants->issue($stream, $line);
+
+        return new RedirectResponse($grant['url'], 302);
+    }
+
+    #[Route('/series/{username}/{password}/{file}', name: 'xtream_series_play', methods: ['GET'])]
+    public function seriesEpisode(string $username, string $password, string $file): Response
+    {
+        $line = $this->lineByCredentials($username, $password);
+        if ($line === null) {
+            return new Response('Not found', 404);
+        }
+
+        $episode = $this->episodeFromFile($line, $file);
+        if ($episode === null) {
+            return new Response('Not found', 404);
+        }
+
+        $grant = $this->grants->issueSource($episode->stream(), $line, $episode->sourceUrl());
 
         return new RedirectResponse($grant['url'], 302);
     }
@@ -199,6 +219,100 @@ final class XtreamController
             'custom_sid' => '',
             'direct_source' => '',
         ], $this->streams($line, 'movie'));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function seriesList(Line $line): array
+    {
+        return array_map(fn (Stream $stream): array => [
+            'num' => 1,
+            'name' => $stream->name(),
+            'series_id' => $stream->id()->toRfc4122(),
+            'cover' => (string) ($stream->coverUrl() ?? ''),
+            'plot' => (string) ($stream->description() ?? ''),
+            'cast' => '',
+            'director' => '',
+            'genre' => '',
+            'releaseDate' => '',
+            'last_modified' => '',
+            'rating' => '0',
+            'rating_5based' => 0.0,
+            'backdrop_path' => [],
+            'category_id' => '1',
+        ], $this->streams($line, 'series'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function seriesInfo(Line $line, string $seriesId): array
+    {
+        try {
+            $stream = $this->em->find(Stream::class, \Symfony\Component\Uid\Uuid::fromString($seriesId));
+        } catch (\InvalidArgumentException) {
+            return [];
+        }
+
+        if (!$stream instanceof Stream || $stream->kind() !== 'series' || !$stream->tenant()->id()->equals($line->tenant()->id())) {
+            return [];
+        }
+
+        $episodes = $this->em->getRepository(\App\Entity\Episode::class)->findBy(
+            ['stream' => $stream],
+            ['seasonNum' => 'ASC', 'episodeNum' => 'ASC']
+        );
+
+        $grouped = [];
+        foreach ($episodes as $episode) {
+            $grouped[(string) $episode->seasonNum()][] = [
+                'id' => $episode->id()->toRfc4122(),
+                'episode_num' => $episode->episodeNum(),
+                'title' => $episode->title(),
+                'container_extension' => 'mp4',
+                'info' => ['plot' => (string) ($stream->description() ?? ''), 'duration' => ''],
+            ];
+        }
+
+        return [
+            'seasons' => array_map(static fn (int|string $season): array => [
+                'season_number' => (int) $season,
+                'name' => 'Season ' . $season,
+            ], array_keys($grouped)),
+            'info' => [
+                'name' => $stream->name(),
+                'cover' => (string) ($stream->coverUrl() ?? ''),
+                'plot' => (string) ($stream->description() ?? ''),
+                'cast' => '',
+                'director' => '',
+                'genre' => '',
+                'releaseDate' => '',
+                'rating' => '0',
+                'backdrop_path' => [],
+            ],
+            'episodes' => $grouped,
+        ];
+    }
+
+    private function episodeFromFile(Line $line, string $file): ?\App\Entity\Episode
+    {
+        $id = strstr($file, '.', true);
+        if ($id === false || $id === '') {
+            return null;
+        }
+
+        try {
+            $episode = $this->em->find(\App\Entity\Episode::class, \Symfony\Component\Uid\Uuid::fromString($id));
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+
+        if (!$episode instanceof \App\Entity\Episode || !$episode->enabled()) {
+            return null;
+        }
+
+        return $episode->tenant()->id()->equals($line->tenant()->id()) ? $episode : null;
     }
 
     /**

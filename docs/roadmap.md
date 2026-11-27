@@ -32,10 +32,12 @@
 
 ## Phase 3 — VOD, EPG, resellers
 
-- Movies, series, episodes, S3/MinIO storage
-- EPG import/export
-- Reseller wallets, credits, invoices
-- Bouquets and playlist generation
+- [x] Movies/series metadata and episodes
+- [x] S3/MinIO presigned uploads and `s3://` sources
+- [x] Series Xtream compatibility (`get_series`, `get_series_info`, `/series`)
+- [ ] Categories and EPG import/export
+- [ ] Bouquets and playlist generation
+- [ ] Reseller wallets, credits, invoices
 
 ## Phase 4 — Scale and operations
 

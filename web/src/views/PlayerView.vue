@@ -38,7 +38,10 @@ async function play(): Promise<void> {
   error.value = ''
   destroy()
   try {
-    const grant = await api.grant(stream.value.id, lineId.value)
+    const episodeId = typeof route.query.episode === 'string' ? route.query.episode : ''
+    const grant = episodeId
+      ? await api.episodeGrant(episodeId, lineId.value)
+      : await api.grant(stream.value.id, lineId.value)
     await nextTick()
     const element = video.value
     if (!element) return

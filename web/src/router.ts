@@ -5,6 +5,9 @@ import LoginView from './views/LoginView.vue'
 import DashboardView from './views/DashboardView.vue'
 import LinesView from './views/LinesView.vue'
 import StreamsView from './views/StreamsView.vue'
+import MoviesView from './views/MoviesView.vue'
+import SeriesView from './views/SeriesView.vue'
+import SeriesDetailView from './views/SeriesDetailView.vue'
 import PlayerView from './views/PlayerView.vue'
 
 export const pinia = createPinia()
@@ -16,6 +19,9 @@ export const router = createRouter({
     { path: '/', name: 'dashboard', component: DashboardView },
     { path: '/lines', name: 'lines', component: LinesView },
     { path: '/streams', name: 'streams', component: StreamsView },
+    { path: '/movies', name: 'movies', component: MoviesView },
+    { path: '/series', name: 'series', component: SeriesView },
+    { path: '/series/:id', name: 'series-detail', component: SeriesDetailView, props: true },
     { path: '/streams/:id/player', name: 'player', component: PlayerView, props: true },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

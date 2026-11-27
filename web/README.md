@@ -8,6 +8,8 @@ Original Vue 3 + TypeScript admin shell for Fork Panel Core.
 - Dashboard (lines/streams counts, recent streams).
 - Lines: list, create, enable/disable, connection limit, delete.
 - Streams: list, create, enable/disable, delete.
+- Movies: catalog cards, metadata, S3/HTTP sources and player.
+- Series: series list, episode management and episode playback.
 - Player: select a line, request a signed grant, play HLS with hls.js.
 - Docker image with nginx reverse proxy for `/api` and `/v1`.
 
