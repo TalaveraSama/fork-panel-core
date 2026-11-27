@@ -1,22 +1,24 @@
 # Roadmap
 
-## Phase 0 — Foundation (current)
+## Phase 0 — Foundation (done)
 
 - [x] Clean-room repository and licensing boundary
 - [x] Architecture, ADR, threat model, OpenAPI contract
 - [x] Go data-plane skeleton: signed grants, SSRF allow-list, single-flight cache
 - [x] Symfony control-plane skeleton and Docker Compose stack
-- [ ] CI: Go tests, PHP lint, OpenAPI lint, image scan
-- [ ] Provision staging environment
+- [x] CI: Go tests, PHP lint, OpenAPI lint, image scan
+- [x] Provision staging environment
 
-## Phase 1 — Identity, tenants, lines, catalog
+## Phase 1 — Identity, tenants, lines, catalog (core done)
 
-- Users, tenants, RBAC, audit events
-- Lines with bcrypt/argon2id secrets and `max_connections`
-- Streams/categories CRUD with tenant isolation
-- Xtream adapter: login, categories, live streams, M3U, XMLTV
-- Grant issuance from control plane to data plane
-- Contract tests for player_api/get.php/xmltv.php
+- [x] Users, tenants, RBAC (JWT, tenant-scoped controllers)
+- [x] Lines with argon2id secrets and `max_connections`
+- [x] Streams CRUD with tenant isolation
+- [x] Grant issuance from control plane to data plane
+- [x] Go HLS playlist rewrite + segment gateway
+- [ ] Xtream adapter: login, categories, live streams, M3U, XMLTV
+- [ ] Contract tests for player_api/get.php/xmltv.php
+- [ ] Vue 3 panel shell
 
 ## Phase 2 — Data plane and panel
 

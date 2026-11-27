@@ -10,7 +10,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity]
 #[ORM\Table(name: 'lines')]
 #[ORM\UniqueConstraint(name: 'uniq_lines_tenant_username', columns: ['tenant_id', 'username'])]
-final class Line
+class Line
 {
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
@@ -80,6 +80,33 @@ final class Line
     public function enabled(): bool
     {
         return $this->enabled;
+    }
+
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function status(): string
+    {
+        if (!$this->enabled) {
+            return 'disabled';
+        }
+        if ($this->expiresAt !== null && $this->expiresAt <= new \DateTimeImmutable()) {
+            return 'expired';
+        }
+
+        return 'active';
+    }
+
+    public function setEnabled(bool $enabled): void
+    {
+        $this->enabled = $enabled;
+    }
+
+    public function setSecretHash(string $secretHash): void
+    {
+        $this->secretHash = $secretHash;
     }
 
     public function setMaxConnections(int $maxConnections): void

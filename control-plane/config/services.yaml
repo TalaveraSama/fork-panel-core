@@ -11,3 +11,14 @@ services:
     App\Controller\:
         resource: '../src/Controller/'
         tags: ['controller.service_arguments']
+
+    App\Security\JwtService:
+        arguments:
+            $secret: '%env(JWT_SECRET)%'
+            $ttl: '%env(int:JWT_TTL)%'
+
+    App\Streaming\StreamGrantService:
+        arguments:
+            $secret: '%env(STREAM_GRANT_SECRET)%'
+            $gatewayUrl: '%env(STREAM_GATEWAY_URL)%'
+            $ttl: '%env(int:STREAM_GRANT_TTL)%'

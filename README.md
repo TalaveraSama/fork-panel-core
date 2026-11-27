@@ -2,10 +2,11 @@
 
 Clean-room, original IPTV control plane and streaming data plane.
 
-> **Status: Phase 0 — architecture + vertical slice.** This repository is a new
-> implementation. It does not contain code copied from XC_VM, XUI.one/Tecnoblaster,
-> Xtream Codes, or any other panel. Compatibility with the Xtream HTTP protocol is
-> implemented from public protocol behavior and black-box tests only.
+> **Status: Phase 1 — identity, lines, streams and streaming grants.**
+> This repository is a new implementation. It does not contain code copied from
+> XC_VM, XUI.one/Tecnoblaster, Xtream Codes, or any other panel. Compatibility
+> with the Xtream HTTP protocol is implemented from public protocol behavior and
+> black-box tests only.
 
 ## Why this repository exists
 
@@ -45,6 +46,24 @@ The old panel keeps running while this one reaches feature parity.
 See [docs/architecture.md](docs/architecture.md), the
 [clean-room ADR](docs/adr/0001-clean-room-architecture.md), and the
 [threat model](docs/threat-model.md).
+
+## Implemented
+
+- JWT login (`POST /api/v1/auth/login`) and `/api/v1/auth/me`.
+- Tenant-scoped lines CRUD with Argon2id secrets and `max_connections`.
+- Tenant-scoped streams CRUD (`live`, `movie`, `series`).
+- Signed streaming grants (`POST /api/v1/streams/{id}/grants`) compatible with
+  the Go data plane.
+- Go data plane: HLS playlist rewrite, single-flight segment cache, Range,
+  SSRF allow-list, metrics.
+- PostgreSQL schema migration, SQLite test profile, Docker Compose and CI.
+
+## Not implemented yet
+
+- Xtream compatibility adapter (`player_api.php`, `get.php`, `xmltv.php`).
+- Vue 3 admin/reseller/subscriber panel.
+- VOD/series catalog detail, EPG, bouquets, billing and resellers.
+- Production ingress (TLS, rate limiting), HA and load tests.
 
 ## Quick start (development)
 

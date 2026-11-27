@@ -10,7 +10,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity]
 #[ORM\Table(name: 'tenants')]
 #[ORM\UniqueConstraint(name: 'uniq_tenants_slug', columns: ['slug'])]
-final class Tenant
+class Tenant
 {
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]

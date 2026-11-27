@@ -34,6 +34,7 @@ func New(signer *token.Signer, mediaCache *cache.Cache) *Server {
 	s.mux.HandleFunc("GET /healthz", s.health)
 	s.mux.HandleFunc("GET /readyz", s.ready)
 	s.mux.HandleFunc("GET /metrics", s.metricsHandler)
+	s.mux.HandleFunc("GET /v1/playlists/{grant}", s.playlist)
 	s.mux.HandleFunc("GET /v1/segments/{grant}", s.segment)
 	return s
 }

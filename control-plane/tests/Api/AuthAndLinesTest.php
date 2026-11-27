@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Api;
+
+use App\Entity\Tenant;
+use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class AuthAndLinesTest extends WebTestCase
+{
+    private function seed(): array
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $tool = new SchemaTool($em);
+        $tool->dropSchema($em->getMetadataFactory()->getAllMetadata());
+        $tool->createSchema($em->getMetadataFactory()->getAllMetadata());
+
+        $tenant = new Tenant('Demo', 'demo');
+        $user = new User($tenant, 'owner@example.com', password_hash('correct-horse-battery', PASSWORD_ARGON2ID), ['ROLE_OWNER']);
+        $em->persist($tenant);
+        $em->persist($user);
+        $em->flush();
+
+        return [$client, $em];
+    }
+
+    public function testLoginAndLineLifecycle(): void
+    {
+        [$client] = $this->seed();
+
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        self::assertResponseIsSuccessful();
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertIsArray($login);
+        self::assertArrayHasKey('access_token', $login);
+
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token']];
+
+        $client->request('GET', '/api/v1/auth/me', [], [], $headers);
+        self::assertResponseIsSuccessful();
+        $me = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('owner@example.com', $me['email']);
+        self::assertSame('owner', $me['role']);
+
+        $client->jsonRequest('POST', '/api/v1/lines', [
+            'username' => 'line-demo',
+            'password' => 'line-secret-123',
+            'max_connections' => 2,
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $created = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('line-demo', $created['username']);
+        self::assertSame('active', $created['status']);
+        self::assertArrayHasKey('secret', $created);
+
+        $client->request('GET', '/api/v1/lines', [], [], $headers);
+        self::assertResponseIsSuccessful();
+        $list = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(1, $list['meta']['total']);
+
+        $client->request('PATCH', '/api/v1/lines/' . $created['id'], [], [], $headers, json_encode([
+            'max_connections' => 5,
+        ]));
+        self::assertResponseIsSuccessful();
+        $updated = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(5, $updated['max_connections']);
+
+        $client->request('DELETE', '/api/v1/lines/' . $created['id'], [], [], $headers);
+        self::assertResponseStatusCodeSame(204);
+    }
+
+    public function testRejectsInvalidCredentials(): void
+    {
+        [$client] = $this->seed();
+
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'wrong',
+        ]);
+
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testStreamLifecycle(): void
+    {
+        [$client] = $this->seed();
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token']];
+
+        $client->jsonRequest('POST', '/api/v1/streams', [
+            'name' => 'Demo Live',
+            'kind' => 'live',
+            'source_url' => 'https://origin.example.com/live.m3u8',
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $stream = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('Demo Live', $stream['name']);
+        self::assertSame('live', $stream['kind']);
+
+        $client->request('GET', '/api/v1/streams', [], [], $headers);
+        self::assertResponseIsSuccessful();
+        $list = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(1, $list['meta']['total']);
+
+        $client->request('PATCH', '/api/v1/streams/' . $stream['id'], [], [], $headers, json_encode([
+            'name' => 'Demo Live Renamed',
+            'enabled' => false,
+        ]));
+        self::assertResponseIsSuccessful();
+        $updated = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('Demo Live Renamed', $updated['name']);
+        self::assertFalse($updated['enabled']);
+
+        $client->request('DELETE', '/api/v1/streams/' . $stream['id'], [], [], $headers);
+        self::assertResponseStatusCodeSame(204);
+    }
+
+    public function testStreamGrant(): void
+    {
+        [$client] = $this->seed();
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token']];
+
+        $client->jsonRequest('POST', '/api/v1/lines', [
+            'username' => 'grant-line',
+            'password' => 'grant-secret-123',
+        ], $headers);
+        $line = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $client->jsonRequest('POST', '/api/v1/streams', [
+            'name' => 'Grant Stream',
+            'kind' => 'live',
+            'source_url' => 'https://origin.example.com/live.m3u8',
+        ], $headers);
+        $stream = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $client->jsonRequest('POST', '/api/v1/streams/' . $stream['id'] . '/grants', [
+            'line_id' => $line['id'],
+        ], $headers);
+
+        self::assertResponseStatusCodeSame(201);
+        $grant = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertStringContainsString('/v1/playlists/', $grant['url']);
+        self::assertArrayHasKey('session_id', $grant);
+    }
+
+    public function testTenantIsolationOnLineLookup(): void
+    {
+        [$client, $em] = $this->seed();
+        $otherTenant = new Tenant('Other', 'other');
+        $em->persist($otherTenant);
+        $em->flush();
+
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+
+        $client->request('GET', '/api/v1/lines/00000000-0000-7000-8000-000000000001', [], [], [
+            'HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token'],
+        ]);
+        self::assertResponseStatusCodeSame(404);
+    }
+}
