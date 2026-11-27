@@ -12,6 +12,8 @@ import EpgView from './views/EpgView.vue'
 import BouquetsView from './views/BouquetsView.vue'
 import ResellersView from './views/ResellersView.vue'
 import BillingView from './views/BillingView.vue'
+import SettingsView from './views/SettingsView.vue'
+import LibraryView from './views/LibraryView.vue'
 import PlayerView from './views/PlayerView.vue'
 
 export const pinia = createPinia()
@@ -30,6 +32,8 @@ export const router = createRouter({
     { path: '/bouquets', name: 'bouquets', component: BouquetsView },
     { path: '/resellers', name: 'resellers', component: ResellersView },
     { path: '/billing', name: 'billing', component: BillingView },
+    { path: '/library', name: 'library', component: LibraryView },
+    { path: '/settings', name: 'settings', component: SettingsView },
     { path: '/streams/:id/player', name: 'player', component: PlayerView, props: true },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

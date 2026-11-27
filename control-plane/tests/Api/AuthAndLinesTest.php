@@ -518,6 +518,70 @@ XML;
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testSettingsAndLibraryScanner(): void
+    {
+        [$client] = $this->seed();
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token']];
+
+        $root = sys_get_temp_dir() . '/fpc-library-' . bin2hex(random_bytes(5));
+        mkdir($root . '/Movies', 0777, true);
+        mkdir($root . '/Series/Demo/Season 01', 0777, true);
+        file_put_contents($root . '/Movies/Inception.2010.mp4', 'placeholder');
+        file_put_contents($root . '/Series/Demo/Season 01/Demo.S01E01.strm', 'https://origin.example.com/s01e01.m3u8');
+
+        $client->jsonRequest('PUT', '/api/v1/settings', [
+            'panel_name' => 'Test Panel',
+            'media_base_url' => 'https://media.example.com',
+            'library_roots' => $root,
+        ], $headers);
+        self::assertResponseIsSuccessful();
+        $settings = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('Test Panel', $settings['panel_name']);
+
+        $client->jsonRequest('POST', '/api/v1/library/scan', [
+            'dry_run' => true,
+            'enrich' => false,
+        ], $headers);
+        self::assertResponseIsSuccessful();
+        $dry = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(2, $dry['data']['scanned']);
+        self::assertSame(1, $dry['data']['movies']);
+        self::assertSame(1, $dry['data']['series']);
+        self::assertSame(1, $dry['data']['episodes']);
+
+        $client->jsonRequest('POST', '/api/v1/library/scan', [
+            'dry_run' => false,
+            'enrich' => false,
+        ], $headers);
+        self::assertResponseIsSuccessful();
+
+        $client->request('GET', '/api/v1/streams?per_page=100', [], [], $headers);
+        $streams = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertCount(2, $streams['data']);
+
+        $this->removeTree($root);
+    }
+
+    private function removeTree(string $path): void
+    {
+        if (!is_dir($path)) {
+            return;
+        }
+        $items = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($items as $item) {
+            $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
+        }
+        rmdir($path);
+    }
+
     public function testTenantIsolationOnLineLookup(): void
     {
         [$client, $em] = $this->seed();

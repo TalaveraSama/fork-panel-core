@@ -41,6 +41,9 @@
 - [x] Reseller line ownership
 - [x] Reseller prepaid credit + wallet ledger
 - [x] Plans, draft invoices and wallet-charged payments
+- [x] Panel settings and encrypted TMDB key
+- [x] Folder scanner for movies/series with metadata enrichment
+- [ ] Watch folders and background incremental scans
 - [ ] Tax, renewals, PDF invoices and payment providers
 - [ ] Reseller-owned lines
 

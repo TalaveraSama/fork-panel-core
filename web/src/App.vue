@@ -20,6 +20,8 @@ const pageTitle = computed(() => {
     bouquets: 'Bouquets',
     resellers: 'Resellers',
     billing: 'Billing',
+    library: 'Library',
+    settings: 'Settings',
     player: 'Test player',
   }
   return titles[String(route.name)] ?? 'Panel'
@@ -54,6 +56,8 @@ function logout(): void {
         <router-link to="/bouquets" class="nav-link">Bouquets</router-link>
         <router-link v-if="['owner', 'admin'].includes(auth.user?.role ?? '')" to="/resellers" class="nav-link">Resellers</router-link>
         <router-link v-if="['owner', 'admin'].includes(auth.user?.role ?? '')" to="/billing" class="nav-link">Billing</router-link>
+        <router-link v-if="['owner', 'admin'].includes(auth.user?.role ?? '')" to="/library" class="nav-link">Library</router-link>
+        <router-link v-if="['owner', 'admin'].includes(auth.user?.role ?? '')" to="/settings" class="nav-link">Settings</router-link>
       </nav>
 
       <div class="sidebar-footer">

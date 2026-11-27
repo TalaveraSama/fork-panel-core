@@ -24,6 +24,10 @@ services:
             $ttl: '%env(int:STREAM_GRANT_TTL)%'
             $requests: '@request_stack'
 
+    App\Settings\SettingsService:
+        arguments:
+            $appSecret: '%env(APP_SECRET)%'
+
     App\Storage\S3Storage:
         arguments:
             $endpoint: '%env(S3_ENDPOINT)%'

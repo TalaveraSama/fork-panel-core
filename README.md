@@ -63,6 +63,8 @@ See [docs/architecture.md](docs/architecture.md), the
 - Bouquets: tenant groups with ordered stream membership, assigned to lines.
 - Resellers: role, prepaid credit, wallet ledger and line ownership.
 - Billing: plans, draft invoices and wallet-charged payments.
+- Settings: panel/media configuration and encrypted TMDB key storage.
+- Library scanner: folder scan for movies and series with optional TMDB metadata.
 - Legacy migration: `app:import-legacy` for users, lines, streams and bouquets.
 - Operations assets: production nginx TLS/rate-limit config, backup script +
   systemd timer, HA blueprint and k6 load tests.

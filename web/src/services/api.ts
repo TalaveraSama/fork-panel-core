@@ -112,6 +112,26 @@ export interface Invoice {
   created_at: string
 }
 
+export interface PanelSettings {
+  panel_name: string
+  media_base_url: string
+  library_roots: string
+  scanner_extensions: string
+  tmdb_configured: boolean
+  tmdb_key_hint: string
+}
+
+export interface LibraryScanResult {
+  scanned: number
+  movies: number
+  series: number
+  episodes: number
+  skipped: number
+  errors: string[]
+  samples: Array<{ type: string; name: string; source: string }>
+  dry_run: boolean
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -247,4 +267,13 @@ export const api = {
       body: JSON.stringify({ reseller_id: resellerId, plan_id: planId }),
     }),
   payInvoice: (id: string) => request<Invoice>(`/api/v1/invoices/${id}/pay`, { method: 'POST' }),
+  settings: () => request<PanelSettings>('/api/v1/settings'),
+  saveSettings: (body: Record<string, unknown>) =>
+    request<PanelSettings>('/api/v1/settings', { method: 'PUT', body: JSON.stringify(body) }),
+  tmdbTest: (query: string, type: 'movie' | 'tv' = 'movie') =>
+    request<{ configured: boolean; results: Array<{ title: string; year: number | null; poster: string }> }>(
+      `/api/v1/settings/tmdb-test?query=${encodeURIComponent(query)}&type=${type}`,
+    ),
+  scanLibrary: (body: Record<string, unknown>) =>
+    request<{ data: LibraryScanResult }>('/api/v1/library/scan', { method: 'POST', body: JSON.stringify(body) }),
 }
