@@ -70,12 +70,18 @@ See [docs/architecture.md](docs/architecture.md), the
   SSRF allow-list, metrics.
 - PostgreSQL schema migrations, SQLite test profile, Docker Compose and CI.
 
+## Live deployment
+
+The new panel is running on the VPS at `http://81.181.198.198` (HTTP; TLS is
+pending a domain). Native deployment details are in
+[docs/vps-deployment.md](docs/vps-deployment.md).
+
 ## Not implemented yet
 
+- TLS, production backup drills and capacity certification for the live host.
 - Tax, renewals, PDF invoices and payment providers.
-- Deployed TLS, backup drills, HA failover and capacity certification (the
-  configs/scripts exist, but production execution is still pending).
-- Executed production data migration/cutover (the import command exists).
+- Executed production migration/cutover is complete for users, lines, streams
+  and bouquets; categories/EPG history from the old panel were not imported.
 
 ## Quick start (development)
 

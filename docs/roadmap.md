@@ -51,8 +51,9 @@
 - [x] HA topology blueprint
 - [x] k6 control-plane and data-plane load tests
 - [x] Legacy import command (dry-run + users/lines/streams/bouquets)
-- [ ] Executed production migration and cutover
-- [ ] Deployed TLS with real certificates
+- [x] Production VPS deployment (native nginx/PHP-FPM/PostgreSQL)
+- [x] Executed legacy migration and cutover
+- [ ] TLS with a real domain/certificate
 - [ ] Backup restore drill and HA failover drill
 - [ ] Measured capacity at target concurrency
 - [ ] Multi-node data plane + anycast/GeoDNS

@@ -67,7 +67,8 @@ services:
     build:
       context: ./control-plane
     environment:
-      APP_ENV: dev      APP_SECRET: ${APP_SECRET:-change-me}
+      APP_ENV: ${APP_ENV:-dev}
+      APP_SECRET: ${APP_SECRET:-change-me}
       DATABASE_URL: postgresql://panel:panel@postgres:5432/panel?serverVersion=17&charset=utf8
       REDIS_URL: redis://redis:6379
       NATS_URL: nats://nats:4222

@@ -157,8 +157,10 @@ func (c *Cache) validate(u *url.URL) error {
 	if host == "" {
 		return ErrHostNotAllowed
 	}
-	if _, ok := c.allowed[host]; !ok {
-		return ErrHostNotAllowed
+	if _, ok := c.allowed["*"]; !ok {
+		if _, ok := c.allowed[host]; !ok {
+			return ErrHostNotAllowed
+		}
 	}
 	if ip := net.ParseIP(host); ip != nil && !c.private {
 		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() {

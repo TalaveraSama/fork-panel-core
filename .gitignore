@@ -26,6 +26,7 @@ web/.vite/
 data/
 storage/
 backups/
+dist/
 *.log
 .DS_Store
 Thumbs.db
