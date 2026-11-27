@@ -61,14 +61,15 @@ See [docs/architecture.md](docs/architecture.md), the
 - VOD metadata, series episodes and S3/MinIO presigned upload/download.
 - EPG: XMLTV import, channel/programme APIs and player XMLTV export.
 - Bouquets: tenant groups with ordered stream membership.
+- Resellers: role, prepaid credit and append-only wallet ledger.
 - Go data plane: HLS playlist rewrite, single-flight segment cache, Range,
   SSRF allow-list, metrics.
 - PostgreSQL schema migrations, SQLite test profile, Docker Compose and CI.
 
 ## Not implemented yet
 
-- Reseller and subscriber-specific UI (admin/owner shell is done).
-- Categories, line-bouquet assignment, billing and reseller credits.
+- Billing invoices, plans, tax and automatic charging.
+- Reseller-owned lines and line-bouquet assignment.
 - Production ingress (TLS, rate limiting), HA and load tests.
 - Data migration from the legacy panel.
 

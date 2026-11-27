@@ -38,7 +38,8 @@
 - [x] EPG import/export (XMLTV)
 - [x] Bouquets with ordered stream membership
 - [ ] Categories and line-bouquet assignment
-- [ ] Reseller wallets, credits, invoices
+- [x] Reseller prepaid credit + wallet ledger
+- [ ] Invoices, plans and automatic charging
 
 ## Phase 4 — Scale and operations
 

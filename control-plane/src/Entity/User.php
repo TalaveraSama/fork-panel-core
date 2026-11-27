@@ -35,6 +35,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'boolean')]
     private bool $enabled = true;
 
+    #[ORM\Column(name: 'credit_cents', type: 'integer', options: ['default' => 0])]
+    private int $creditCents = 0;
+
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
@@ -98,5 +101,29 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function disable(): void
     {
         $this->enabled = false;
+    }
+
+    public function creditCents(): int
+    {
+        return $this->creditCents;
+    }
+
+    public function addCredit(int $cents): void
+    {
+        if ($cents <= 0) {
+            throw new \InvalidArgumentException('Credit must be positive');
+        }
+        $this->creditCents += $cents;
+    }
+
+    public function debitCredit(int $cents): void
+    {
+        if ($cents <= 0) {
+            throw new \InvalidArgumentException('Debit must be positive');
+        }
+        if ($this->creditCents < $cents) {
+            throw new \InvalidArgumentException('Insufficient credit');
+        }
+        $this->creditCents -= $cents;
     }
 }

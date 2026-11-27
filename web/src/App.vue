@@ -18,6 +18,7 @@ const pageTitle = computed(() => {
     'series-detail': 'Series detail',
     epg: 'EPG',
     bouquets: 'Bouquets',
+    resellers: 'Resellers',
     player: 'Test player',
   }
   return titles[String(route.name)] ?? 'Panel'
@@ -50,6 +51,7 @@ function logout(): void {
         <router-link to="/series" class="nav-link">Series</router-link>
         <router-link to="/epg" class="nav-link">EPG</router-link>
         <router-link to="/bouquets" class="nav-link">Bouquets</router-link>
+        <router-link v-if="['owner', 'admin'].includes(auth.user?.role ?? '')" to="/resellers" class="nav-link">Resellers</router-link>
       </nav>
 
       <div class="sidebar-footer">

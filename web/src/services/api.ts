@@ -68,6 +68,26 @@ export interface Bouquet {
   streams: Array<{ id: string; name: string; kind: string }>
 }
 
+export interface Reseller {
+  id: string
+  email: string
+  credit_cents: number
+  enabled: boolean
+}
+
+export interface ResellerWallet {
+  balance_cents: number
+  currency: string
+  transactions: Array<{
+    id: string
+    amount_cents: number
+    type: 'credit' | 'debit'
+    balance_after: number
+    description: string | null
+    created_at: string
+  }>
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -160,4 +180,18 @@ export const api = {
   removeBouquetStream: (id: string, streamId: string) =>
     request<Bouquet>(`/api/v1/bouquets/${id}/streams/${streamId}`, { method: 'DELETE' }),
   deleteBouquet: (id: string) => request<void>(`/api/v1/bouquets/${id}`, { method: 'DELETE' }),
+  resellers: () => request<{ data: Reseller[] }>('/api/v1/resellers'),
+  createReseller: (email: string, password: string) =>
+    request<Reseller>('/api/v1/resellers', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  creditReseller: (id: string, amountCents: number, description = '') =>
+    request<Reseller>(`/api/v1/resellers/${id}/credit`, {
+      method: 'POST',
+      body: JSON.stringify({ amount_cents: amountCents, description }),
+    }),
+  debitReseller: (id: string, amountCents: number, description = '') =>
+    request<Reseller>(`/api/v1/resellers/${id}/debit`, {
+      method: 'POST',
+      body: JSON.stringify({ amount_cents: amountCents, description }),
+    }),
+  resellerWallet: (id: string) => request<ResellerWallet>(`/api/v1/resellers/${id}/wallet`),
 }

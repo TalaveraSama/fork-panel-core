@@ -357,6 +357,45 @@ XML;
         self::assertCount(1, $updated['streams']);
     }
 
+    public function testResellerCreditWallet(): void
+    {
+        [$client] = $this->seed();
+        $client->jsonRequest('POST', '/api/v1/auth/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ]);
+        $login = json_decode((string) $client->getResponse()->getContent(), true);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $login['access_token']];
+
+        $client->jsonRequest('POST', '/api/v1/resellers', [
+            'email' => 'reseller@example.com',
+            'password' => 'reseller-secret-123',
+        ], $headers);
+        self::assertResponseStatusCodeSame(201);
+        $reseller = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(0, $reseller['credit_cents']);
+
+        $client->jsonRequest('POST', '/api/v1/resellers/' . $reseller['id'] . '/credit', [
+            'amount_cents' => 1000,
+            'description' => 'Initial credit',
+        ], $headers);
+        self::assertResponseIsSuccessful();
+
+        $client->jsonRequest('POST', '/api/v1/resellers/' . $reseller['id'] . '/debit', [
+            'amount_cents' => 400,
+            'description' => 'Line renewal',
+        ], $headers);
+        self::assertResponseIsSuccessful();
+        $afterDebit = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(600, $afterDebit['credit_cents']);
+
+        $client->request('GET', '/api/v1/resellers/' . $reseller['id'] . '/wallet', [], [], $headers);
+        self::assertResponseIsSuccessful();
+        $wallet = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame(600, $wallet['balance_cents']);
+        self::assertCount(2, $wallet['transactions']);
+    }
+
     public function testTenantIsolationOnLineLookup(): void
     {
         [$client, $em] = $this->seed();
