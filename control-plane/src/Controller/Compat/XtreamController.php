@@ -96,6 +96,29 @@ final class XtreamController
             $lines[] = $base . sprintf('/live/%s/%s.ts', $token, $stream->xtreamId());
         }
 
+        foreach ($this->streams($line, 'movie') as $stream) {
+            $name = $this->escape($stream->name());
+            $extension = pathinfo((string) parse_url($stream->sourceUrl(), PHP_URL_PATH), PATHINFO_EXTENSION) ?: 'mp4';
+            $lines[] = sprintf(
+                '#EXTINF:-1 xui-id="%d" tvg-name="%s" tvg-logo="" group-title="VOD",%s',
+                $stream->xtreamId(),
+                $name,
+                $name,
+            );
+            $lines[] = $base . sprintf('/movie/%s/%s.%s', $token, $stream->xtreamId(), $extension);
+        }
+
+        foreach ($this->streams($line, 'series') as $stream) {
+            $name = $this->escape($stream->name());
+            $lines[] = sprintf(
+                '#EXTINF:-1 xui-id="%d" tvg-name="%s" tvg-logo="" group-title="Series",%s',
+                $stream->xtreamId(),
+                $name,
+                $name,
+            );
+            $lines[] = $base . sprintf('/series/%s/%s', $token, $stream->xtreamId());
+        }
+
         return new Response(implode("\n", $lines) . "\n", 200, ['Content-Type' => 'application/octet-stream']);
     }
 
@@ -166,10 +189,10 @@ final class XtreamController
         return new RedirectResponse($grant['url'], 302);
     }
 
-    #[Route('/series/{username}/{password}/{file}', name: 'xtream_series_play', methods: ['GET'])]
-    public function seriesEpisode(string $username, string $password, string $file): Response
+    #[Route('/series/{token}/{file}', name: 'xtream_series_play', methods: ['GET'])]
+    public function seriesEpisode(string $token, string $file): Response
     {
-        $line = $this->lineByCredentials($username, $password);
+        $line = $this->lineByToken($token);
         if ($line === null) {
             return new Response('Not found', 404);
         }
@@ -184,10 +207,10 @@ final class XtreamController
         return new RedirectResponse($grant['url'], 302);
     }
 
-    #[Route('/movie/{username}/{password}/{file}', name: 'xtream_movie', methods: ['GET'])]
-    public function movie(string $username, string $password, string $file): Response
+    #[Route('/movie/{token}/{file}', name: 'xtream_movie', methods: ['GET'])]
+    public function movie(string $token, string $file): Response
     {
-        $line = $this->lineByCredentials($username, $password);
+        $line = $this->lineByToken($token);
         if ($line === null) {
             return new Response('Not found', 404);
         }
@@ -200,6 +223,17 @@ final class XtreamController
         $grant = $this->grants->issue($stream, $line);
 
         return new RedirectResponse($grant['url'], 302);
+    }
+
+    private function lineByToken(string $token): ?Line
+    {
+        if ($token === '') {
+            return null;
+        }
+
+        $line = $this->em->getRepository(Line::class)->findOneBy(['accessToken' => $token]);
+
+        return $line instanceof Line ? $line : null;
     }
 
     /**

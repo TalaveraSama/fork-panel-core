@@ -304,7 +304,11 @@ final class AuthAndLinesTest extends WebTestCase
         $info = json_decode((string) $client->getResponse()->getContent(), true);
         self::assertCount(1, $info['episodes']['1']);
 
-        $client->request('GET', '/series/series-line/series-secret-123/' . $episode['id'] . '.mp4');
+        $client->request('GET', '/get.php?username=series-line&password=series-secret-123&type=m3u_plus&output=ts');
+        self::assertResponseIsSuccessful();
+        preg_match('#/(?:live|movie|series)/([a-f0-9]{32})/#', (string) $client->getResponse()->getContent(), $matches);
+
+        $client->request('GET', '/series/' . ($matches[1] ?? '') . '/' . $episode['id'] . '.mp4');
         self::assertResponseStatusCodeSame(302);
     }
 
