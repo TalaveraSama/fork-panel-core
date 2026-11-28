@@ -201,6 +201,13 @@ final class AuthAndLinesTest extends WebTestCase
         $categories = json_decode((string) $client->getResponse()->getContent(), true);
         self::assertSame([['category_id' => '1', 'category_name' => 'Live', 'parent_id' => 0]], $categories);
 
+        $client->request('GET', '/panel_api.php?username=xc-line&password=xc-secret-123');
+        self::assertResponseIsSuccessful();
+        $panel = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertTrue($panel['server_info']['xui']);
+        self::assertSame('Live', $panel['categories']['live'][0]['category_name']);
+        self::assertSame([], $panel['available_channels']);
+
         $client->request('GET', '/player_api.php?username=xc-line&password=xc-secret-123&action=get_live_streams');
         self::assertResponseIsSuccessful();
         $live = json_decode((string) $client->getResponse()->getContent(), true);

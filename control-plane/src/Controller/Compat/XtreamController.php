@@ -55,6 +55,21 @@ final class XtreamController
         });
     }
 
+    #[Route('/panel_api.php', name: 'xtream_panel_api', methods: ['GET'])]
+    public function panelApi(Request $request): JsonResponse
+    {
+        $line = $this->line($request);
+        if ($line === null) {
+            return new JsonResponse(['user_info' => ['auth' => 0, 'status' => 'Invalid credentials']]);
+        }
+
+        return new JsonResponse(XuiContract::panelApi(
+            $this->lineData($request, $line),
+            $this->serverData($request),
+            [['id' => 1, 'name' => 'Live', 'parent_id' => 0]],
+        ));
+    }
+
     #[Route('/get.php', name: 'xtream_get', methods: ['GET'])]
     public function playlist(Request $request): Response
     {
@@ -192,24 +207,37 @@ final class XtreamController
      */
     private function loginPayload(Request $request, Line $line): array
     {
-        return XuiContract::login(
-            [
-                'username' => $line->username(),
-                'password' => (string) $request->query->get('password', ''),
-                'exp_date' => (string) ($line->expiresAt()?->getTimestamp() ?? 0),
-                'created_at' => (string) $line->createdAt()->getTimestamp(),
-                'max_connections' => $line->maxConnections(),
-                'formats' => ['m3u8', 'ts', 'rtmp'],
-            ],
-            [
-                'url' => $request->getHost(),
-                'port' => $request->getPort(),
-                'https_port' => 443,
-                'protocol' => $request->getScheme(),
-                'rtmp_port' => 8880,
-                'timezone' => date_default_timezone_get(),
-            ],
-        );
+        return XuiContract::login($this->lineData($request, $line), $this->serverData($request));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function lineData(Request $request, Line $line): array
+    {
+        return [
+            'username' => $line->username(),
+            'password' => (string) $request->query->get('password', ''),
+            'exp_date' => (string) ($line->expiresAt()?->getTimestamp() ?? 0),
+            'created_at' => (string) $line->createdAt()->getTimestamp(),
+            'max_connections' => $line->maxConnections(),
+            'formats' => ['m3u8', 'ts', 'rtmp'],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serverData(Request $request): array
+    {
+        return [
+            'url' => $request->getHost(),
+            'port' => $request->getPort(),
+            'https_port' => 443,
+            'protocol' => $request->getScheme(),
+            'rtmp_port' => 8880,
+            'timezone' => date_default_timezone_get(),
+        ];
     }
 
     /**
