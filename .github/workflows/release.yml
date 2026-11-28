@@ -1,0 +1,100 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql, pdo_sqlite, intl
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build web assets
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Build data-plane gateway (linux/amd64)
+        working-directory: data-plane
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o gateway ./cmd/gateway
+
+      - name: Install control-plane dependencies
+        working-directory: control-plane
+        run: composer install --no-interaction --no-dev --prefer-dist --optimize-autoloader
+
+      - name: Stage bundle
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          STAGE="dist/release/fork-panel-core-$VERSION"
+          mkdir -p "$STAGE/data-plane"
+
+          rsync -a \
+            --exclude '.env' --exclude '.env.local' --exclude 'var/' --exclude '.phpunit.cache/' \
+            control-plane/ "$STAGE/control-plane/"
+          rsync -a web/dist/ "$STAGE/web-dist/"
+          cp data-plane/gateway "$STAGE/data-plane/gateway"
+          rsync -a deploy/ "$STAGE/deploy/"
+          rsync -a scripts/ "$STAGE/scripts/"
+          cp README.md LICENSE compose.yaml .env.example api/openapi.yaml "$STAGE/"
+          cp docs/upgrade.md "$STAGE/UPGRADE.md"
+          echo "$VERSION" > "$STAGE/VERSION"
+
+          tar -czf "dist/fork-panel-core-$VERSION-linux-amd64.tar.gz" -C dist/release "fork-panel-core-$VERSION"
+          cp data-plane/gateway "dist/data-plane-gateway-linux-amd64"
+
+      - name: Wait for the release to exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for i in $(seq 1 30); do
+            if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+              echo "release found"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "release $GITHUB_REF_NAME did not appear in time" >&2
+          exit 1
+
+      - name: Refresh checksums and upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p dist/prev
+          gh release download "$GITHUB_REF_NAME" -D dist/prev -clobber || true
+          (
+            cd dist
+            rm -f SHA256SUMS
+            sha256sum "fork-panel-core-$VERSION-linux-amd64.tar.gz" data-plane-gateway-linux-amd64
+            sha256sum prev/* 2>/dev/null || true
+          ) > dist/SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" \
+            "dist/fork-panel-core-$VERSION-linux-amd64.tar.gz" \
+            "dist/data-plane-gateway-linux-amd64" \
+            "dist/SHA256SUMS" \
+            --clobber
