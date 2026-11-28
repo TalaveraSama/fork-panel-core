@@ -192,12 +192,22 @@ final class AuthAndLinesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $loginPayload = json_decode((string) $client->getResponse()->getContent(), true);
         self::assertSame(1, $loginPayload['user_info']['auth']);
+        self::assertTrue($loginPayload['server_info']['xui']);
+        self::assertSame('1.5.13', $loginPayload['server_info']['version']);
+        self::assertSame(['m3u8', 'ts', 'rtmp'], $loginPayload['user_info']['allowed_output_formats']);
+
+        $client->request('GET', '/player_api.php?username=xc-line&password=xc-secret-123&action=get_live_categories');
+        self::assertResponseIsSuccessful();
+        $categories = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame([['category_id' => '1', 'category_name' => 'Live', 'parent_id' => 0]], $categories);
 
         $client->request('GET', '/player_api.php?username=xc-line&password=xc-secret-123&action=get_live_streams');
         self::assertResponseIsSuccessful();
         $live = json_decode((string) $client->getResponse()->getContent(), true);
         self::assertCount(1, $live);
         self::assertSame('XC Live', $live[0]['name']);
+        self::assertSame([1], $live[0]['category_ids']);
+        self::assertSame('', $live[0]['thumbnail']);
 
         $client->request('GET', '/get.php?username=xc-line&password=xc-secret-123&type=m3u_plus&output=ts');
         self::assertResponseIsSuccessful();

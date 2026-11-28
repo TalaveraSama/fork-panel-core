@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Compat;
 
+use App\Compat\XuiContract;
 use App\Entity\Line;
 use App\Entity\LineBouquet;
 use App\Entity\BouquetItem;
@@ -42,14 +43,14 @@ final class XtreamController
         }
 
         return new JsonResponse(match ($action) {
-            'get_live_categories' => [['category_id' => '1', 'category_name' => 'Live', 'parent_id' => 0]],
+            'get_live_categories' => XuiContract::liveCategories([['id' => 1, 'name' => 'Live', 'parent_id' => 0]]),
             'get_live_streams' => $this->liveStreams($line),
             'get_vod_categories' => [['category_id' => '1', 'category_name' => 'VOD', 'parent_id' => 0]],
             'get_vod_streams' => $this->vodStreams($line),
             'get_series_categories' => [['category_id' => '1', 'category_name' => 'Series', 'parent_id' => 0]],
             'get_series' => $this->seriesList($line),
             'get_series_info' => $this->seriesInfo($line, (string) $request->query->get('series_id', '')),
-            'get_short_epg', 'get_simple_data_table' => ['epg_listings' => []],
+            'get_short_epg', 'get_simple_data_table' => XuiContract::epgListings(),
             default => [],
         });
     }
@@ -191,31 +192,24 @@ final class XtreamController
      */
     private function loginPayload(Request $request, Line $line): array
     {
-        return [
-            'user_info' => [
+        return XuiContract::login(
+            [
                 'username' => $line->username(),
                 'password' => (string) $request->query->get('password', ''),
-                'message' => 'Welcome',
-                'auth' => 1,
-                'status' => 'Active',
-                'exp_date' => $line->expiresAt()?->getTimestamp(),
-                'is_trial' => '0',
-                'active_cons' => '0',
-                'created_at' => $line->createdAt()->getTimestamp(),
-                'max_connections' => (string) $line->maxConnections(),
-                'allowed_output_formats' => ['m3u8', 'ts'],
+                'exp_date' => (string) ($line->expiresAt()?->getTimestamp() ?? 0),
+                'created_at' => (string) $line->createdAt()->getTimestamp(),
+                'max_connections' => $line->maxConnections(),
+                'formats' => ['m3u8', 'ts', 'rtmp'],
             ],
-            'server_info' => [
+            [
                 'url' => $request->getHost(),
-                'port' => (string) $request->getPort(),
-                'https_port' => '443',
-                'server_protocol' => $request->getScheme(),
-                'rtmp_port' => '1935',
+                'port' => $request->getPort(),
+                'https_port' => 443,
+                'protocol' => $request->getScheme(),
+                'rtmp_port' => 8880,
                 'timezone' => date_default_timezone_get(),
-                'timestamp_now' => time(),
-                'time_now' => date('Y-m-d H:i:s'),
             ],
-        ];
+        );
     }
 
     /**
@@ -223,20 +217,23 @@ final class XtreamController
      */
     private function liveStreams(Line $line): array
     {
-        return array_map(fn (Stream $stream): array => [
-            'num' => 1,
+        return XuiContract::liveStreams(array_map(fn (Stream $stream): array => [
+            'id' => $stream->xtreamId(),
             'name' => $stream->name(),
-            'stream_type' => 'live',
-            'stream_id' => $stream->xtreamId(),
-            'stream_icon' => '',
-            'epg_channel_id' => '',
-            'added' => (string) $stream->createdAt()->getTimestamp(),
-            'category_id' => '1',
-            'custom_sid' => '',
+            'icon' => '',
+            'category_id' => 1,
+            'category_ids' => [1],
+            'added' => $this->addedTimestamp($stream),
+            'epg_channel_id' => null,
             'tv_archive' => 0,
-            'direct_source' => '',
             'tv_archive_duration' => 0,
-        ], $this->streams($line, 'live'));
+            'direct_source' => '',
+        ], $this->streams($line, 'live')));
+    }
+
+    private function addedTimestamp(Stream $stream): int
+    {
+        return method_exists($stream, 'createdAt') ? $stream->createdAt()->getTimestamp() : time();
     }
 
     /**
