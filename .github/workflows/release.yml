@@ -44,25 +44,35 @@ jobs:
         working-directory: control-plane
         run: composer install --no-interaction --no-dev --prefer-dist --optimize-autoloader
 
-      - name: Stage bundle
+      - name: Stage bundles
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          STAGE="dist/release/fork-panel-core-$VERSION"
-          mkdir -p "$STAGE/data-plane"
+          BASE="dist/release/fork-panel-core-$VERSION"
+          SRC="$BASE-source"
+          FULL="$BASE-linux-amd64"
+          mkdir -p dist/release dist/out
 
+          # Source staging (no vendor, no binary).
           rsync -a \
             --exclude '.env' --exclude '.env.local' --exclude 'var/' --exclude '.phpunit.cache/' \
-            control-plane/ "$STAGE/control-plane/"
-          rsync -a web/dist/ "$STAGE/web-dist/"
-          cp data-plane/gateway "$STAGE/data-plane/gateway"
-          rsync -a deploy/ "$STAGE/deploy/"
-          rsync -a scripts/ "$STAGE/scripts/"
-          cp README.md LICENSE compose.yaml .env.example api/openapi.yaml "$STAGE/"
-          cp docs/upgrade.md "$STAGE/UPGRADE.md"
-          echo "$VERSION" > "$STAGE/VERSION"
+            control-plane/ "$SRC/control-plane/"
+          rsync -a web/dist/ "$SRC/web-dist/"
+          rsync -a --exclude 'bin/' data-plane/ "$SRC/data-plane/"
+          rsync -a deploy/ "$SRC/deploy/"
+          rsync -a scripts/ "$SRC/scripts/"
+          cp README.md LICENSE compose.yaml .env.example api/openapi.yaml "$SRC/"
+          cp docs/upgrade.md "$SRC/UPGRADE.md"
+          echo "$VERSION" > "$SRC/VERSION"
 
-          tar -czf "dist/fork-panel-core-$VERSION-linux-amd64.tar.gz" -C dist/release "fork-panel-core-$VERSION"
-          cp data-plane/gateway "dist/data-plane-gateway-linux-amd64"
+          # Full bundle: source + vendor + gateway binary.
+          cp -a "$SRC" "$FULL"
+          rsync -a control-plane/vendor/ "$FULL/control-plane/vendor/"
+          install -m 0755 data-plane/gateway "$FULL/data-plane/gateway"
+
+          tar -czf "dist/out/fork-panel-core-$VERSION-linux-amd64.tar.gz" -C dist/release "fork-panel-core-$VERSION-linux-amd64"
+          tar -czf "dist/out/fork-panel-core-$VERSION-source.tar.gz" -C dist/release "fork-panel-core-$VERSION-source"
+          tar -czf "dist/out/fork-panel-core-$VERSION-web-dist.tar.gz" -C dist/release/fork-panel-core-$VERSION-source web-dist
+          cp data-plane/gateway "dist/out/data-plane-gateway-linux-amd64"
 
       - name: Wait for the release to exist
         env:
@@ -79,22 +89,33 @@ jobs:
           echo "release $GITHUB_REF_NAME did not appear in time" >&2
           exit 1
 
-      - name: Refresh checksums and upload assets
+      - name: Upload assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          mkdir -p dist/prev
-          gh release download "$GITHUB_REF_NAME" -D dist/prev -clobber || true
           (
-            cd dist
-            rm -f SHA256SUMS
-            sha256sum "fork-panel-core-$VERSION-linux-amd64.tar.gz" data-plane-gateway-linux-amd64
-            sha256sum prev/* 2>/dev/null || true
-          ) > dist/SHA256SUMS
-          gh release upload "$GITHUB_REF_NAME" \
-            "dist/fork-panel-core-$VERSION-linux-amd64.tar.gz" \
-            "dist/data-plane-gateway-linux-amd64" \
-            "dist/SHA256SUMS" \
-            --clobber
+            cd dist/out
+            sha256sum "fork-panel-core-$VERSION-linux-amd64.tar.gz" \
+                      "fork-panel-core-$VERSION-source.tar.gz" \
+                      "fork-panel-core-$VERSION-web-dist.tar.gz" \
+                      data-plane-gateway-linux-amd64 > SHA256SUMS
+          )
+
+          for attempt in 1 2 3 4 5; do
+            if gh release upload "$GITHUB_REF_NAME" \
+              "dist/out/fork-panel-core-$VERSION-linux-amd64.tar.gz" \
+              "dist/out/fork-panel-core-$VERSION-source.tar.gz" \
+              "dist/out/fork-panel-core-$VERSION-web-dist.tar.gz" \
+              "dist/out/data-plane-gateway-linux-amd64" \
+              "dist/out/SHA256SUMS" \
+              --clobber; then
+              echo "assets uploaded (attempt $attempt)"
+              exit 0
+            fi
+            echo "upload attempt $attempt failed, retrying in 15 s" >&2
+            sleep 15
+          done
+          echo "asset upload failed after 5 attempts" >&2
+          exit 1
