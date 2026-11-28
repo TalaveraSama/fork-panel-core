@@ -12,6 +12,7 @@
 #   data-plane-gateway-linux-amd64            raw gateway binary
 #   SHA256SUMS
 #
+# Uses GNU tar instead of rsync so it works on any CI runner.
 # On failure the exact command is reported to $GITHUB_STEP_SUMMARY when set.
 set -euo pipefail
 
@@ -32,26 +33,34 @@ trap 'report "$LINENO" "$BASH_COMMAND"' ERR
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
+# copytree SRC DST [--exclude PATTERN...]: copies SRC into DST with GNU tar.
+copytree() {
+  local src="$1" dst="$2"
+  shift 2
+  mkdir -p "$dst"
+  tar -C "$src" "$@" -cf - . | tar -C "$dst" -xf -
+}
+
 BASE="dist/release/fork-panel-core-$VERSION"
 SRC="$BASE-source"
 FULL="$BASE-linux-amd64"
 mkdir -p dist/release dist/out
 
 # ---- source staging -------------------------------------------------------
-rsync -a \
-  --exclude '.env' --exclude '.env.local' --exclude 'var/' --exclude '.phpunit.cache/' \
-  control-plane/ "$SRC/control-plane/"
-rsync -a web/dist/ "$SRC/web-dist/"
-rsync -a --exclude 'bin/' --exclude 'gateway' data-plane/ "$SRC/data-plane/"
-rsync -a deploy/ "$SRC/deploy/"
-rsync -a scripts/ "$SRC/scripts/"
+copytree control-plane "$SRC/control-plane" \
+  --exclude='./vendor' --exclude='./var' --exclude='./.env' \
+  --exclude='./.env.local' --exclude='./.phpunit.cache'
+copytree web/dist "$SRC/web-dist"
+copytree data-plane "$SRC/data-plane" --exclude='./bin' --exclude='./gateway'
+copytree deploy "$SRC/deploy"
+copytree scripts "$SRC/scripts"
 cp README.md LICENSE compose.yaml .env.example api/openapi.yaml "$SRC/"
 cp docs/upgrade.md "$SRC/UPGRADE.md"
 echo "$VERSION" > "$SRC/VERSION"
 
 # ---- full bundle ----------------------------------------------------------
 cp -a "$SRC" "$FULL"
-rsync -a control-plane/vendor/ "$FULL/control-plane/vendor/"
+copytree control-plane/vendor "$FULL/control-plane/vendor"
 install -m 0755 data-plane/gateway "$FULL/data-plane/gateway"
 
 # ---- pack -----------------------------------------------------------------

@@ -30,7 +30,10 @@ log() { printf '\n\033[1;36m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31mERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die "Run as root (sudo)."
-command -v rsync >/dev/null 2>&1 || die "rsync is required on this host: apt install rsync"
+if ! command -v rsync >/dev/null 2>&1; then
+  echo "rsync not found, trying to install it..."
+  apt-get update -qq && apt-get install -y -qq rsync || die "rsync is required: apt install rsync"
+fi
 [ -f "$BUNDLE_DIR/control-plane/bin/console" ] || die "This does not look like a Fork Panel Core bundle (control-plane/bin/console missing)."
 [ -d "$APP_DIR/control-plane" ] || die "$APP_DIR/control-plane not found — this script upgrades an existing install; see docs/vps-deployment.md for a fresh install."
 
