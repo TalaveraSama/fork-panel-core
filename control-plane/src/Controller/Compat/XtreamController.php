@@ -217,6 +217,54 @@ final class XtreamController
         return new RedirectResponse($grant['url'], 302);
     }
 
+    #[Route('/live/{username}/{password}/{file}', name: 'xtream_live_legacy', methods: ['GET'])]
+    public function liveLegacy(string $username, string $password, string $file): Response
+    {
+        $line = $this->lineByCredentials($username, $password);
+        if ($line === null) {
+            return new Response('Not found', 404);
+        }
+
+        $stream = $this->streamFromFile($line, $file, 'live');
+        if ($stream === null) {
+            return new Response('Not found', 404);
+        }
+
+        return new RedirectResponse($this->grants->issue($stream, $line)['url'], 302);
+    }
+
+    #[Route('/movie/{username}/{password}/{file}', name: 'xtream_movie_legacy', methods: ['GET'])]
+    public function movieLegacy(string $username, string $password, string $file): Response
+    {
+        $line = $this->lineByCredentials($username, $password);
+        if ($line === null) {
+            return new Response('Not found', 404);
+        }
+
+        $stream = $this->streamFromFile($line, $file, 'movie');
+        if ($stream === null) {
+            return new Response('Not found', 404);
+        }
+
+        return new RedirectResponse($this->grants->issue($stream, $line)['url'], 302);
+    }
+
+    #[Route('/series/{username}/{password}/{file}', name: 'xtream_series_legacy', methods: ['GET'])]
+    public function seriesLegacy(string $username, string $password, string $file): Response
+    {
+        $line = $this->lineByCredentials($username, $password);
+        if ($line === null) {
+            return new Response('Not found', 404);
+        }
+
+        $episode = $this->episodeFromFile($line, $file);
+        if ($episode === null) {
+            return new Response('Not found', 404);
+        }
+
+        return new RedirectResponse($this->grants->issueSource($episode->stream(), $line, $episode->sourceUrl())['url'], 302);
+    }
+
     private function lineByToken(string $token): ?Line
     {
         if ($token === '') {

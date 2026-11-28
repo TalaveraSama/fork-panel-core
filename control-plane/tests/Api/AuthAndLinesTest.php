@@ -242,6 +242,10 @@ final class AuthAndLinesTest extends WebTestCase
         self::assertResponseStatusCodeSame(302);
         self::assertStringContainsString('/v1/playlists/', (string) $client->getResponse()->headers->get('Location'));
 
+        $client->request('GET', '/live/xc-line/xc-secret-123/' . $stream['xtream_id'] . '.ts');
+        self::assertResponseStatusCodeSame(302);
+        self::assertStringContainsString('/v1/playlists/', (string) $client->getResponse()->headers->get('Location'));
+
         $client->request('GET', '/movie/' . $accessToken . '/' . $movie['xtream_id'] . '.mp4');
         self::assertResponseStatusCodeSame(302);
         self::assertStringContainsString('movie.mp4', (string) $client->getResponse()->headers->get('Location'));
