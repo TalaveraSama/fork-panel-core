@@ -129,6 +129,39 @@ final class XuiContract
     }
 
     /**
+     * @param list<array{id:string,name:string,icon?:?string}> $channels
+     * @param list<array{channel:string,start:string,stop:string,title:string,desc?:?string}> $programmes
+     */
+    public static function xmltv(array $channels, array $programmes): string
+    {
+        $xml = '<?xml version="1.0" encoding="utf-8" ?><!DOCTYPE tv SYSTEM "xmltv.dtd">' . "\n";
+        $xml .= '<tv generator-info-name="XUI.one">' . "\n";
+
+        foreach ($channels as $channel) {
+            $icon = isset($channel['icon']) && $channel['icon'] !== null && $channel['icon'] !== ''
+                ? '<icon src="' . self::escapeXml($channel['icon']) . '"/>'
+                : '';
+            $xml .= '  <channel id="' . self::escapeXml($channel['id']) . '"><display-name>'
+                . self::escapeXml($channel['name']) . '</display-name>' . $icon . '</channel>' . "\n";
+        }
+
+        foreach ($programmes as $programme) {
+            $xml .= '  <programme start="' . self::escapeXml($programme['start'])
+                . '" stop="' . self::escapeXml($programme['stop'])
+                . '" channel="' . self::escapeXml($programme['channel']) . '"><title>'
+                . self::escapeXml($programme['title']) . '</title><desc>'
+                . self::escapeXml((string) ($programme['desc'] ?? '')) . '</desc></programme>' . "\n";
+        }
+
+        return $xml . '</tv>';
+    }
+
+    private static function escapeXml(string $value): string
+    {
+        return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+
+    /**
      * @param list<array{id:int|string,name:string,category?:string}> $streams
      */
     public static function playlist(array $streams, string $baseUrl, string $accessToken): string

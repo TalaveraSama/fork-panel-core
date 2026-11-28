@@ -132,8 +132,12 @@ final class XuiContractTest extends TestCase
         self::assertSame([], $actual['available_channels']);
     }
 
-    public function testPlaylistMatchesCapturedContract(): void
+    public function testXmltvEmptyMatchesCapturedContract(): void
     {
+        self::assertSame($this->raw('xmltv-empty.xml'), XuiContract::xmltv([], []));
+    }
+
+    public function testPlaylistMatchesCapturedContract(): void    {
         $actual = XuiContract::playlist(
             [['id' => 1, 'name' => 'LAB LOOP', 'category' => 'LAB']],
             'http://192.168.1.34:80',

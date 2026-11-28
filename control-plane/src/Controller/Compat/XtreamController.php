@@ -135,16 +135,6 @@ final class XtreamController
             ['name' => 'ASC']
         );
 
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<tv generator-info-name="fork-panel-core">' . "\n";
-        foreach ($channels as $channel) {
-            $xml .= sprintf(
-                "  <channel id=\"%s\"><display-name>%s</display-name>%s</channel>\n",
-                $this->xml($channel->epgId()),
-                $this->xml($channel->name()),
-                $channel->icon() !== null ? '<icon src="' . $this->xml($channel->icon()) . '"/>' : ''
-            );
-        }
-
         $from = new \DateTimeImmutable('-2 hours');
         $programmes = array_filter(
             $this->em->getRepository(\App\Entity\EpgProgramme::class)->findBy(
@@ -155,18 +145,20 @@ final class XtreamController
             static fn (\App\Entity\EpgProgramme $programme): bool => $programme->endAt() >= $from
         );
 
-        foreach ($programmes as $programme) {
-            $xml .= sprintf(
-                "  <programme start=\"%s\" stop=\"%s\" channel=\"%s\"><title>%s</title><desc>%s</desc></programme>\n",
-                $programme->startAt()->format('YmdHis O'),
-                $programme->endAt()->format('YmdHis O'),
-                $this->xml($programme->channel()->epgId()),
-                $this->xml($programme->title()),
-                $this->xml((string) ($programme->description() ?? ''))
-            );
-        }
-
-        $xml .= '</tv>';
+        $xml = XuiContract::xmltv(
+            array_map(static fn (\App\Entity\EpgChannel $channel): array => [
+                'id' => $channel->epgId(),
+                'name' => $channel->name(),
+                'icon' => $channel->icon(),
+            ], $channels),
+            array_map(static fn (\App\Entity\EpgProgramme $programme): array => [
+                'channel' => $programme->channel()->epgId(),
+                'start' => $programme->startAt()->format('YmdHis O'),
+                'stop' => $programme->endAt()->format('YmdHis O'),
+                'title' => $programme->title(),
+                'desc' => (string) ($programme->description() ?? ''),
+            ], $programmes),
+        );
 
         return new Response($xml, 200, ['Content-Type' => 'application/xml; charset=utf-8']);
     }
