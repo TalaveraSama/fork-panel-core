@@ -15,7 +15,7 @@ final class ProgressStore
     }
 
     /**
-     * @param array<string, int|string|null> $payload
+     * @param array<string, int|float|string|null> $payload
      */
     public function write(int $streamId, array $payload): void
     {

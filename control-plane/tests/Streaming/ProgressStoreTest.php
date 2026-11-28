@@ -40,8 +40,10 @@ final class ProgressStoreTest extends TestCase
         self::assertNull($store->read(4));
     }
 
+    private ?string $directory = null;
+
     private function directory(): string
     {
-        return sys_get_temp_dir() . '/fpc-progress-test-' . bin2hex(random_bytes(5));
+        return $this->directory ??= sys_get_temp_dir() . '/fpc-progress-test-' . bin2hex(random_bytes(5));
     }
 }

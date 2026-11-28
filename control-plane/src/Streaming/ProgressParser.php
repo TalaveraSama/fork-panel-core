@@ -14,7 +14,7 @@ namespace App\Streaming;
 final class ProgressParser
 {
     /**
-     * @return array<string, int|string>
+     * @return array<string, int|float|string>
      */
     public static function parse(string $text): array
     {
@@ -33,9 +33,15 @@ final class ProgressParser
                 continue;
             }
 
-            $parsed[$key] = str_contains($value, '.') && is_numeric($value)
-                ? (float) $value
-                : (int) $value;
+            if (!is_numeric($value)) {
+                // Values such as 1817.5kbits/s, 00:00:21.6 or continue are
+                // kept verbatim: casting them to int loses the payload.
+                $parsed[$key] = $value;
+
+                continue;
+            }
+
+            $parsed[$key] = str_contains($value, '.') ? (float) $value : (int) $value;
         }
 
         return $parsed;

@@ -24,7 +24,7 @@ web/.vite/
 
 # Docker / runtime
 data/
-storage/
+/storage/
 backups/
 dist/
 *.log

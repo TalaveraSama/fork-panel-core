@@ -119,6 +119,10 @@ final class EngineController
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Stream is disabled.');
         }
 
+        // Load the persisted pid/offline/back-off state before reconciling;
+        // otherwise a manual Start ignores the live state and returns wait.
+        $this->restoreWorker($this->numericId($stream));
+
         $decision = $this->reconciler->tick([
             'binary' => (string) ($this->ffmpeg->get($user->tenant())['binary'] ?? 'ffmpeg'),
             'source' => $stream->sourceUrl(),

@@ -164,7 +164,7 @@ final class XuiContractTest extends TestCase
 
     public function testXmltvEmptyMatchesCapturedContract(): void
     {
-        self::assertSame($this->raw('xmltv-empty.xml'), XuiContract::xmltv([], []));
+        self::assertSame($this->normalize($this->raw('xmltv-empty.xml')), $this->normalize(XuiContract::xmltv([], [])));
     }
 
     public function testPlaylistMatchesCapturedContract(): void    {

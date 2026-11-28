@@ -51,6 +51,7 @@ final class VodJobStoreTest extends TestCase
     {
         $store = $this->store();
         $job = $store->enqueue(4, 'https://origin.example.com/a.mkv', $this->directory() . '/4.mp4');
+        self::assertNotNull($store->claim());
         $store->markRunning((string) $job['id'], 4242);
         self::assertSame(4242, $store->running()['pid']);
 

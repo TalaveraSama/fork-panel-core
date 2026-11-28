@@ -46,6 +46,7 @@ final class VodWorkerTest extends TestCase
     {
         [$store, $runner, $worker] = $this->worker();
         $job = $store->enqueue(4, 'https://origin.example.com/movie.mkv', $this->directory() . '/4.mp4');
+        self::assertNotNull($store->claim());
         $store->markRunning((string) $job['id'], 4242);
         file_put_contents($this->directory() . '/4.mp4', 'mp4-bytes');
         $runner->alive = false;
@@ -60,6 +61,7 @@ final class VodWorkerTest extends TestCase
     {
         [$store, $runner, $worker] = $this->worker();
         $job = $store->enqueue(4, 'https://origin.example.com/movie.mkv', $this->directory() . '/missing.mp4');
+        self::assertNotNull($store->claim());
         $store->markRunning((string) $job['id'], 4242);
         $runner->alive = false;
 
@@ -125,8 +127,10 @@ final class VodWorkerTest extends TestCase
         return [$store, $runner, new VodWorker($store, $runner)];
     }
 
+    private ?string $directory = null;
+
     private function directory(): string
     {
-        return sys_get_temp_dir() . '/fpc-vodworker-test-' . bin2hex(random_bytes(5));
+        return $this->directory ??= sys_get_temp_dir() . '/fpc-vodworker-test-' . bin2hex(random_bytes(5));
     }
 }
