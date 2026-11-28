@@ -9,6 +9,17 @@ const route = useRoute()
 const router = useRouter()
 const theme = ref<Theme>(storedTheme())
 
+const themeTitle = computed(() => {
+  if (theme.value === 'light') return 'Activate XUI.one theme'
+  if (theme.value === 'xuione') return 'Dark mode'
+  return 'Light mode'
+})
+const themeIcon = computed(() => {
+  if (theme.value === 'light') return 'fas fa-star'
+  if (theme.value === 'xuione') return 'fas fa-moon'
+  return 'fas fa-sun'
+})
+
 const publicRoute = computed(() => Boolean(route.meta.public))
 const canManage = computed(() => ['owner', 'admin'].includes(auth.user?.role ?? ''))
 const pageTitle = computed(() => {
@@ -44,8 +55,10 @@ function toggleSidebar(): void {
 }
 
 function toggleTheme(): void {
-  theme.value = theme.value === 'dark' ? 'light' : 'dark'
-  applyTheme(theme.value)
+  const order: Theme[] = ['light', 'xuione', 'dark']
+  const next = order[(order.indexOf(theme.value) + 1) % order.length]
+  theme.value = next
+  applyTheme(next)
 }
 
 function logout(): void {
@@ -72,8 +85,8 @@ function logout(): void {
           <span class="nav-link text-muted">tenant {{ auth.user?.tenant?.slice(0, 8) }}</span>
         </li>
         <li class="nav-item">
-          <button class="nav-link btn btn-link" :title="theme === 'dark' ? 'Light mode' : 'Dark mode'" @click="toggleTheme">
-            <i :class="theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon'"></i>
+          <button class="nav-link btn btn-link" :title="themeTitle" @click="toggleTheme">
+            <i :class="themeIcon"></i>
           </button>
         </li>
         <li class="nav-item">

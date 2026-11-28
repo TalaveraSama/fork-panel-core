@@ -307,3 +307,78 @@ body.dark-mode .login-card h1 { color: #f8f9fa; }
 }
 .fpc-modal-box .form-grid { margin-bottom: 0; }
 body.dark-mode .fpc-modal-box { background: #343a40; border: 1px solid #4b545c; }
+
+
+/* ---------- XUI.one theme ---------- */
+body.theme-xuione {
+  --bg: #f4f6fb;
+  --panel: #ffffff;
+  --panel-2: #f7f9fc;
+  --border: #e3e8f0;
+  --text: #2c3345;
+  --muted: #7b8496;
+  --accent: #e67e22;
+  --accent-2: #d35400;
+  --danger: #e74c3c;
+  --ok: #2ecc71;
+  background: var(--bg);
+  color: var(--text);
+}
+body.theme-xuione .main-header.navbar {
+  background: linear-gradient(90deg, #0f7b8a 0%, #0d5f6b 100%);
+  border-bottom: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+body.theme-xuione .main-header .nav-link,
+body.theme-xuione .main-header .navbar-nav .nav-link { color: #e9f7f9; }
+body.theme-xuione .main-header .nav-link:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+body.theme-xuione .main-sidebar { background: #2f353f; }
+body.theme-xuione .brand-link { background: #0d5f6b; color: #fff; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+body.theme-xuione .brand-mark { background: linear-gradient(135deg, #12b8c9, #0d7c8c); }
+body.theme-xuione .user-panel .info span { color: #e8edf3; }
+body.theme-xuione .user-panel .info small { color: #9aa6b6 !important; }
+body.theme-xuione .nav-sidebar .nav-link { color: #c8d0dc; border-radius: 4px; margin: 1px 6px; }
+body.theme-xuione .nav-sidebar .nav-link:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+body.theme-xuione .nav-sidebar .nav-link.active {
+  background: linear-gradient(90deg, #b45309, #92400e);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+body.theme-xuione .content-header h1 { font-size: 1.5rem; font-weight: 600; color: #2c3345; }
+body.theme-xuione .breadcrumb { background: transparent; }
+body.theme-xuione .card {
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(31, 45, 61, 0.08), 0 1px 2px rgba(31, 45, 61, 0.04);
+  background: var(--panel);
+}
+body.theme-xuione .card-head h2 { font-size: 1.1rem; }
+body.theme-xuione .table thead th {
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: #7b8496;
+  border-bottom: 1px solid #e3e8f0;
+}
+body.theme-xuione .table tbody tr:hover { background: #f7fafc; }
+body.theme-xuione .btn.primary,
+body.theme-xuione button.primary {
+  background: linear-gradient(135deg, #f39c12, #e67e22);
+  border: 0;
+}
+body.theme-xuione .grid.cards .card { color: #fff; min-height: 104px; position: relative; overflow: hidden; }
+body.theme-xuione .grid.cards .card .muted,
+body.theme-xuione .grid.cards .card small { color: rgba(255, 255, 255, 0.85); }
+body.theme-xuione .grid.cards .card .metric { color: #fff; font-size: 1.9rem; }
+body.theme-xuione .grid.cards .card:nth-child(1) { background: linear-gradient(135deg, #7b68ee, #5a4bd1); }
+body.theme-xuione .grid.cards .card:nth-child(2) { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+body.theme-xuione .grid.cards .card:nth-child(3) { background: linear-gradient(135deg, #22b8cf, #0e9aa7); }
+body.theme-xuione .grid.cards .card:nth-child(4) { background: linear-gradient(135deg, #e83e8c, #c2185b); }
+body.theme-xuione .grid.cards .card:nth-child(5) { background: linear-gradient(135deg, #4d7cfe, #3457d5); }
+body.theme-xuione .grid.cards .card:nth-child(6) { background: linear-gradient(135deg, #ff6b35, #e64a19); }
+body.theme-xuione .main-footer { background: #fff; border-top: 1px solid #e3e8f0; color: #7b8496; }
+body.theme-xuione .fpc-modal-box { background: #fff; }
+
+body.theme-xuione .main-header .text-muted { color: rgba(255, 255, 255, 0.78) !important; }
+body.theme-xuione .main-header .navbar-nav .nav-link.btn { color: #e9f7f9; }
+body.theme-xuione .main-header .nav-link:hover { background: rgba(255, 255, 255, 0.1); }
