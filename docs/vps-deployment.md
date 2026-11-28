@@ -27,9 +27,16 @@ in front of it and use the edge config in `deploy/nginx/` before production.
   web/                  built Vue assets
 ```
 
+## Releases and upgrades
+
+Installable bundles (full linux-amd64, source, web-dist, gateway binary) are
+published under GitHub Releases on `v*` tags. To upgrade an existing host see
+[docs/upgrade.md](upgrade.md) — it keeps `.env.local` and runtime state,
+backs up the current release and runs migrations.
+
 ## Install steps
 
-1. `apt install postgresql php8.3-pgsql` and create `fpcore`.
+1. `apt install postgresql php8.3-pgsql rsync` and create `fpcore`.
 2. Upload `control-plane/` and `web/dist`.
 3. Write `control-plane/.env.local` with `APP_ENV=prod`, `DATABASE_URL`,
    `STREAM_GATEWAY_PUBLIC_URL`, `STREAM_GRANT_SECRET`.
