@@ -25,6 +25,7 @@ const canManage = computed(() => ['owner', 'admin'].includes(auth.user?.role ?? 
 const pageTitle = computed(() => {
   const titles: Record<string, string> = {
     dashboard: 'Dashboard',
+    engine: 'Engine',
     lines: 'Lines',
     streams: 'Streams',
     movies: 'Movies',
@@ -117,6 +118,11 @@ function logout(): void {
             <li class="nav-item">
               <router-link to="/" class="nav-link" :class="{ active: isActive('/') }">
                 <i class="nav-icon fas fa-tachometer-alt"></i><p>Dashboard</p>
+              </router-link>
+            </li>
+            <li class="nav-item">
+              <router-link to="/engine" class="nav-link" :class="{ active: isActive('/engine') }">
+                <i class="nav-icon fas fa-play-circle"></i><p>Engine</p>
               </router-link>
             </li>
             <li class="nav-item">

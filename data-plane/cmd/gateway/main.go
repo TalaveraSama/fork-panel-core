@@ -55,9 +55,15 @@ func main() {
 		os.Exit(1)
 	}
 
+	gateway := httpapi.New(signer, mediaCache)
+	if offlineFile := os.Getenv("GATEWAY_OFFLINE_FILE"); offlineFile != "" {
+		gateway.SetOfflineFile(offlineFile)
+		logger.Info("offline fallback enabled", "file", offlineFile)
+	}
+
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           httpapi.New(signer, mediaCache).Handler(),
+		Handler:           gateway.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      60 * time.Second,

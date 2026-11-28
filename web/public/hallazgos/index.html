@@ -141,7 +141,14 @@
   <section>
     <h2>Verificación</h2>
     <p><span class="ok">OK</span> 47 tests / 302 aserciones en <code>fork-panel-core</code>. <span class="ok">OK</span> 10/10 pruebas de fuentes. <span class="ok">OK</span> player real con <code>readyState=4</code> y 10,46 s reproducidos.</p>
-    <p>Queda pendiente: acciones de UI, backoff &gt;150 s y totales de ancho de banda.</p>
+    <p>Lo que quedaba pendiente ya está aplicado al panel con implementación propia:</p>
+    <ul>
+      <li><b>Acciones de UI</b>: página <code>Engine</code> con Iniciar/Detener, cola VOD y progreso ffmpeg.</li>
+      <li><b>Backoff &gt;150 s</b>: reintento a los 60 s tras recuperar y back-off 60→900 s con escalada marcada a los 150 s.</li>
+      <li><b>Totales de ancho de banda</b>: <code>GET /v1/stats</code> del data plane + métrica de fallbacks offline.</li>
+      <li><b>Progreso por stream</b>: <code>POST /progress</code> guarda <code>&lt;id&gt;_.progress</code> en JSON (solo loopback).</li>
+    </ul>
+    <p class="pill">Detalle: docs/xui-engine.md</p>
   </section>
 </main>
 

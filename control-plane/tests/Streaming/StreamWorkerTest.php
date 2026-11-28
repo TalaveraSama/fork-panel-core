@@ -94,6 +94,62 @@ final class StreamWorkerTest extends TestCase
         self::assertSame([4242], $runner->stopped);
     }
 
+    public function testFlappingOriginEscalatesTheRestartDelay(): void
+    {
+        $runner = $this->fakeRunner();
+        $now = 0;
+        $worker = new StreamWorker(
+            new StreamSupervisor($runner),
+            static function () use (&$now): int {
+                return $now;
+            },
+        );
+
+        // First restart at +60 s, the observed delay.
+        self::assertSame('wait', $worker->tick(self::OPTIONS, true));
+        $now = 60;
+        self::assertSame('restart', $worker->tick(self::OPTIONS, true));
+        self::assertSame(1, $worker->restartFailures());
+
+        // The process died again quickly (source flapped up and killed ffmpeg):
+        // the next attempt needs 120 s, not 60 s.
+        $now = 100;
+        self::assertSame('wait', $worker->tick(self::OPTIONS, true));
+        $now = 160;
+        self::assertSame('wait', $worker->tick(self::OPTIONS, true));
+        self::assertCount(1, $runner->started);
+
+        $now = 220;
+        self::assertSame('restart', $worker->tick(self::OPTIONS, true));
+        self::assertSame(2, $worker->restartFailures());
+        self::assertCount(2, $runner->started);
+    }
+
+    public function testAliveProcessResetsTheBackOffAndOfflineWindow(): void
+    {
+        $runner = $this->fakeRunner();
+        $now = 0;
+        $worker = new StreamWorker(
+            new StreamSupervisor($runner),
+            static function () use (&$now): int {
+                return $now;
+            },
+        );
+
+        self::assertSame('offline', $worker->tick(self::OPTIONS, false));
+        self::assertNotNull($worker->offlineSince());
+
+        $now = 100;
+        self::assertSame('wait', $worker->tick(self::OPTIONS, true));
+        $now = 160;
+        self::assertSame('restart', $worker->tick(self::OPTIONS, true));
+
+        $runner->alive = true;
+        self::assertSame('keep', $worker->tick(self::OPTIONS, true));
+        self::assertSame(0, $worker->restartFailures());
+        self::assertNull($worker->offlineSince());
+    }
+
     private function fakeRunner(): ProcessRunner
     {
         return new class implements ProcessRunner {

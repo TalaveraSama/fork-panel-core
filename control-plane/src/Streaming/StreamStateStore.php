@@ -6,7 +6,8 @@ namespace App\Streaming;
 
 /**
  * Persists the worker state between command runs so a cron/timer can keep
- * tracking a pid and the recovery timer.
+ * tracking a pid, the recovery timer, the offline window and the back-off
+ * counter.
  */
 final class StreamStateStore
 {
@@ -15,29 +16,31 @@ final class StreamStateStore
     }
 
     /**
-     * @return array{pid:?int,recoveredAt:?int}
+     * @return array{pid:?int,recoveredAt:?int,offlineSince:?int,restartFailures:int}
      */
     public function load(int $streamId): array
     {
         $path = $this->path($streamId);
         if (!is_file($path)) {
-            return ['pid' => null, 'recoveredAt' => null];
+            return ['pid' => null, 'recoveredAt' => null, 'offlineSince' => null, 'restartFailures' => 0];
         }
 
         $contents = file_get_contents($path);
         $data = is_string($contents) ? json_decode($contents, true) : null;
         if (!is_array($data)) {
-            return ['pid' => null, 'recoveredAt' => null];
+            return ['pid' => null, 'recoveredAt' => null, 'offlineSince' => null, 'restartFailures' => 0];
         }
 
         return [
             'pid' => isset($data['pid']) && is_numeric($data['pid']) ? (int) $data['pid'] : null,
             'recoveredAt' => isset($data['recoveredAt']) && is_numeric($data['recoveredAt']) ? (int) $data['recoveredAt'] : null,
+            'offlineSince' => isset($data['offlineSince']) && is_numeric($data['offlineSince']) ? (int) $data['offlineSince'] : null,
+            'restartFailures' => isset($data['restartFailures']) && is_numeric($data['restartFailures']) ? (int) $data['restartFailures'] : 0,
         ];
     }
 
     /**
-     * @param array{pid:?int,recoveredAt:?int} $state
+     * @param array{pid:?int,recoveredAt:?int,offlineSince:?int,restartFailures:int} $state
      */
     public function save(int $streamId, array $state): void
     {

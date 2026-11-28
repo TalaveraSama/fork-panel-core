@@ -56,8 +56,10 @@ See [docs/architecture.md](docs/architecture.md), the
   the Go data plane.
 - Xtream adapter: `player_api.php`, `get.php`, `xmltv.php`, `/live`, `/movie`,
   `/series` and series episodes.
-- Vue 3 panel shell: AdminLTE 3 layout, paginated streams/lines/users, movies,
-  series detail, episodes and signed-grant player.
+- Vue 3 panel shell: AdminLTE 3 layout with the XUI.one theme as default,
+  paginated streams/lines/users, movies, series detail, episodes,
+  signed-grant player and the Engine page (start/stop, VOD queue, progress,
+  gateway bandwidth totals).
 - VOD metadata, series episodes and S3/MinIO presigned upload/download.
 - EPG: XMLTV import, channel/programme APIs and player XMLTV export.
 - Bouquets: tenant groups with ordered stream membership, assigned to lines.
@@ -68,8 +70,13 @@ See [docs/architecture.md](docs/architecture.md), the
 - Legacy migration: `app:import-legacy` for users, lines, streams and bouquets.
 - Operations assets: production nginx TLS/rate-limit config, backup script +
   systemd timer, HA blueprint and k6 load tests.
+- Stream engine (clean-room XUI.one behaviour): exact segment command, per
+  stream JSON progress (`POST /progress`), serial VOD queue with fast-start
+  MP4 output, offline placeholder in the data plane, restart after recovery
+  with 60→900 s back-off, engine API + panel UI.
 - Go data plane: HLS playlist rewrite, single-flight segment cache, Range,
-  SSRF allow-list, metrics.
+  SSRF allow-list, offline fallback (`GATEWAY_OFFLINE_FILE`), totals via
+  `/v1/stats` and metrics.
 - PostgreSQL schema migrations, SQLite test profile, Docker Compose and CI.
 
 ## Live deployment

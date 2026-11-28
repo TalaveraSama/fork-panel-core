@@ -74,6 +74,27 @@ final class StreamSupervisorTest extends TestCase
         self::assertSame('restart', $supervisor->decide(true, false, 90));
     }
 
+    public function testBackoffEscalatesAfterRepeatedFailedRestarts(): void
+    {
+        $supervisor = new StreamSupervisor($this->fakeRunner());
+
+        self::assertSame(60, StreamSupervisor::backoffDelay(0));
+        self::assertSame(120, StreamSupervisor::backoffDelay(1));
+        self::assertSame(240, StreamSupervisor::backoffDelay(2));
+        self::assertSame(480, StreamSupervisor::backoffDelay(3));
+        self::assertSame(900, StreamSupervisor::backoffDelay(4));
+        self::assertSame(900, StreamSupervisor::backoffDelay(9));
+
+        // First failure: still the observed 60 s delay.
+        self::assertSame('wait', $supervisor->decide(true, false, 90, 1));
+        self::assertSame('restart', $supervisor->decide(true, false, 120, 1));
+
+        // A flapping origin beyond the 150 s escalation window still waits
+        // for the escalated delay instead of hammering every minute.
+        self::assertSame('wait', $supervisor->decide(true, false, 150, 2));
+        self::assertSame('restart', $supervisor->decide(true, false, 240, 2));
+    }
+
     private function fakeRunner(): ProcessRunner
     {
         return new class implements ProcessRunner {

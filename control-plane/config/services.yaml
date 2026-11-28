@@ -36,6 +36,20 @@ services:
         arguments:
             $directory: '%kernel.project_dir%/var/streams'
 
+    App\Streaming\ProgressStore:
+        arguments:
+            $directory: '%kernel.project_dir%/var/content/streams'
+
+    App\Streaming\VodJobStore:
+        arguments:
+            $directory: '%kernel.project_dir%/var/content/vod'
+
+    App\Controller\Api\EngineController:
+        arguments:
+            $streamsDir: '%kernel.project_dir%/var/content/streams'
+            $vodDir: '%kernel.project_dir%/var/content/vod'
+            $progressUrl: '%env(default::ENGINE_PROGRESS_URL)%'
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'

@@ -34,6 +34,15 @@ final class StreamGrantService
     }
 
     /**
+     * Public base URL of the data plane, used by the panel UI to read
+     * gateway totals (bandwidth, cache, offline fallbacks).
+     */
+    public function gatewayUrl(): string
+    {
+        return $this->gatewayUrl;
+    }
+
+    /**
      * Panel-owned test player grant. It does not consume a customer line.
      *
      * @return array{url: string, expires_at: string, session_id: string}

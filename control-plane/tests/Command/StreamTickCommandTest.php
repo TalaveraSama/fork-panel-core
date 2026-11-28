@@ -24,7 +24,8 @@ final class StreamTickCommandTest extends TestCase
 
         self::assertSame('offline', trim($tester->getDisplay()));
         self::assertCount(0, $runner->started);
-        self::assertSame(['pid' => null, 'recoveredAt' => null], $store->load(5));
+        self::assertNull($store->load(5)['pid']);
+        self::assertNotNull($store->load(5)['offlineSince']);
     }
 
     public function testWaitsAndStoresRecoveryTime(): void
@@ -42,7 +43,7 @@ final class StreamTickCommandTest extends TestCase
     public function testRestartsFromPersistedRecoveryState(): void
     {
         [$tester, $store, $runner] = $this->command(true);
-        $store->save(5, ['pid' => null, 'recoveredAt' => time() - 61]);
+        $store->save(5, ['pid' => null, 'recoveredAt' => time() - 61, 'offlineSince' => null, 'restartFailures' => 0]);
 
         $tester->execute(['streamId' => '5', 'source' => 'https://origin.example.com/live.m3u8']);
 

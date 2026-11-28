@@ -3,6 +3,7 @@ import { createPinia } from 'pinia'
 import { useAuthStore } from './stores/auth'
 import LoginView from './views/LoginView.vue'
 import DashboardView from './views/DashboardView.vue'
+import EngineView from './views/EngineView.vue'
 import LinesView from './views/LinesView.vue'
 import StreamsView from './views/StreamsView.vue'
 import MoviesView from './views/MoviesView.vue'
@@ -27,6 +28,7 @@ export const router = createRouter({
   routes: [
     { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
     { path: '/', name: 'dashboard', component: DashboardView },
+    { path: '/engine', name: 'engine', component: EngineView },
     { path: '/lines', name: 'lines', component: LinesView },
     { path: '/streams', name: 'streams', component: StreamsView },
     { path: '/movies', name: 'movies', component: MoviesView },

@@ -156,6 +156,79 @@ export interface FfmpegSettings {
   tmp_dir: string
 }
 
+export interface EngineState {
+  pid: number | null
+  recoveredAt: number | null
+  offlineSince: number | null
+  restartFailures: number
+  running: boolean
+  status: 'idle' | 'running' | 'offline' | 'stopped' | string
+  prolonged: boolean
+  backoff_seconds: number | null
+}
+
+export interface EngineProgress {
+  stream_id?: number
+  updated_at?: number
+  frame?: number
+  fps?: number | string
+  bitrate?: string
+  total_size?: number
+  out_time?: string
+  speed?: string
+  [key: string]: number | string | undefined
+}
+
+export interface VodJob {
+  id: string
+  stream_id: number
+  type: string
+  source: string
+  target: string
+  binary: string
+  status: 'queued' | 'running' | 'done' | 'failed' | string
+  pid: number | null
+  created_at: number
+  started_at: number | null
+  finished_at: number | null
+}
+
+export interface EngineStreamRow {
+  id: string
+  name: string
+  kind: 'live' | 'movie' | 'series' | string
+  enabled: boolean
+  state: EngineState
+  progress: EngineProgress | null
+  vod: VodJob | null
+}
+
+export interface EngineOverview {
+  data: EngineStreamRow[]
+  summary: {
+    streams: number
+    running: number
+    offline: number
+    vod_queued: number
+    vod_running: number
+    vod_active: { stream_id: number; target: string } | null
+    backoff_cap_seconds: number
+    offline_escalation_seconds: number
+  }
+  gateway_url: string
+}
+
+export interface GatewayStats {
+  service: string
+  requests: number
+  cache_hits: number
+  cache_misses: number
+  bytes: number
+  errors: number
+  offline_fallbacks: number
+  uptime_seconds: number
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -325,4 +398,18 @@ export const api = {
     request<{ data: Array<{ id: string; email: string; role: string; enabled: boolean; credit_cents: number; created_at: string }>; meta: { page: number; per_page: number; total: number } }>(
       `/api/v1/users?page=${page}&per_page=${perPage}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
     ),
+  engineOverview: () => request<EngineOverview>('/api/v1/engine/overview'),
+  engineStream: (id: string) => request<EngineStreamRow>(`/api/v1/engine/streams/${id}`),
+  engineStart: (id: string) =>
+    request<{ stream_id: string; decision: string; state: EngineState }>(`/api/v1/engine/streams/${id}/start`, {
+      method: 'POST',
+    }),
+  engineStop: (id: string) =>
+    request<{ stream_id: string; decision: string; state: EngineState }>(`/api/v1/engine/streams/${id}/stop`, {
+      method: 'POST',
+    }),
+  engineVodStart: (id: string) =>
+    request<{ stream_id: string; job: VodJob }>(`/api/v1/engine/streams/${id}/vod/start`, { method: 'POST' }),
+  engineVodStatus: (id: string) => request<{ stream_id: string; job: VodJob | null }>(`/api/v1/engine/streams/${id}/vod`),
+  gatewayStats: (gatewayUrl: string) => fetch(`${gatewayUrl}/v1/stats`).then((r) => r.json() as Promise<GatewayStats>),
 }

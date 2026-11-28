@@ -20,23 +20,35 @@ type Metrics struct {
 	CacheMiss atomic.Uint64
 	Bytes     atomic.Uint64
 	Errors    atomic.Uint64
+	Offline   atomic.Uint64
 }
 
 type Server struct {
-	signer  *token.Signer
-	cache   *cache.Cache
-	metrics Metrics
-	mux     *http.ServeMux
+	signer      *token.Signer
+	cache       *cache.Cache
+	metrics     Metrics
+	mux         *http.ServeMux
+	offlineFile string
+	started     time.Time
 }
 
 func New(signer *token.Signer, mediaCache *cache.Cache) *Server {
-	s := &Server{signer: signer, cache: mediaCache, mux: http.NewServeMux()}
+	s := &Server{signer: signer, cache: mediaCache, mux: http.NewServeMux(), started: time.Now()}
 	s.mux.HandleFunc("GET /healthz", s.health)
 	s.mux.HandleFunc("GET /readyz", s.ready)
 	s.mux.HandleFunc("GET /metrics", s.metricsHandler)
+	s.mux.HandleFunc("GET /v1/stats", s.stats)
 	s.mux.HandleFunc("GET /v1/playlists/{grant}", s.playlist)
 	s.mux.HandleFunc("GET /v1/segments/{grant}", s.segment)
 	return s
+}
+
+// SetOfflineFile configures the placeholder TS served when the origin cannot
+// be reached. Mirrors the observed engine behaviour: while the player still
+// has buffer nothing changes, and once segments can no longer be fetched the
+// placeholder keeps the session alive until the supervisor restarts ffmpeg.
+func (s *Server) SetOfflineFile(path string) {
+	s.offlineFile = path
 }
 
 func (s *Server) Handler() http.Handler {
@@ -63,8 +75,20 @@ func (s *Server) metricsHandler(w http.ResponseWriter, _ *http.Request) {
 			"# TYPE fork_panel_bytes_total counter\n" +
 			"fork_panel_bytes_total " + uitoa(s.metrics.Bytes.Load()) + "\n" +
 			"# TYPE fork_panel_errors_total counter\n" +
-			"fork_panel_errors_total " + uitoa(s.metrics.Errors.Load()) + "\n",
+			"fork_panel_errors_total " + uitoa(s.metrics.Errors.Load()) + "\n" +
+			"# TYPE fork_panel_offline_fallbacks_total counter\n" +
+			"fork_panel_offline_fallbacks_total " + uitoa(s.metrics.Offline.Load()) + "\n",
 	))
+}
+
+func (s *Server) stats(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, `{"service":"data-plane","requests":`+uitoa(s.metrics.Requests.Load())+
+		`,"cache_hits":`+uitoa(s.metrics.CacheHit.Load())+
+		`,"cache_misses":`+uitoa(s.metrics.CacheMiss.Load())+
+		`,"bytes":`+uitoa(s.metrics.Bytes.Load())+
+		`,"errors":`+uitoa(s.metrics.Errors.Load())+
+		`,"offline_fallbacks":`+uitoa(s.metrics.Offline.Load())+
+		`,"uptime_seconds":`+uitoa(uint64(time.Since(s.started).Seconds()))+`}`)
 }
 
 func (s *Server) segment(w http.ResponseWriter, r *http.Request) {
@@ -83,6 +107,9 @@ func (s *Server) segment(w http.ResponseWriter, r *http.Request) {
 
 	path, size, hit, err := s.cache.Get(r.Context(), claims.URL)
 	if err != nil {
+		if s.serveOffline(w, r) {
+			return
+		}
 		s.metrics.Errors.Add(1)
 		status := http.StatusBadGateway
 		if errors.Is(err, cache.ErrHostNotAllowed) {
@@ -138,6 +165,38 @@ func (s *Server) withRequestID(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// serveOffline serves the configured placeholder once, reporting whether it
+// did so. The response is marked so clients (and operators) can tell a
+// fallback response from real origin media.
+func (s *Server) serveOffline(w http.ResponseWriter, r *http.Request) bool {
+	if s.offlineFile == "" {
+		return false
+	}
+
+	file, err := os.Open(s.offlineFile)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+
+	info, err := file.Stat()
+	if err != nil || info.IsDir() {
+		return false
+	}
+
+	s.metrics.Offline.Add(1)
+	s.metrics.Bytes.Add(uint64(info.Size()))
+
+	w.Header().Set("Content-Type", "video/mp2t")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Offline-Fallback", "1")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Accept-Ranges", "bytes")
+	http.ServeContent(w, r, filepath.Base(s.offlineFile), info.ModTime(), file)
+
+	return true
 }
 
 func contentTypeFor(path string) string {

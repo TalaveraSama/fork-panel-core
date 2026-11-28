@@ -24,11 +24,14 @@
 
 ## Phase 2 — Data plane and panel
 
-- Go HLS playlist/segment gateway with fanout
-- Redis session accounting; NATS revocation
-- Vue 3 + TypeScript panel with OpenAPI client
-- Stream monitoring, status history, alerts
-- Load test: 500 concurrent sessions on a 1 Gbps node
+- [x] Stream engine: segment command, progress files, VOD queue, offline
+  placeholder, back-off supervisor, engine API and panel page
+- [x] Gateway totals (`/v1/stats`) and offline-fallback metric
+- [ ] Go HLS playlist/segment gateway with fanout
+- [ ] Redis session accounting; NATS revocation
+- [x] Vue 3 + TypeScript panel with the XUI.one theme as default
+- [ ] Stream status history and alerts
+- [ ] Load test: 500 concurrent sessions on a 1 Gbps node
 
 ## Phase 3 — VOD, EPG, resellers
 

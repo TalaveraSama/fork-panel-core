@@ -13,15 +13,23 @@ final class StreamStateStoreTest extends TestCase
     {
         $store = new StreamStateStore($this->directory());
 
-        self::assertSame(['pid' => null, 'recoveredAt' => null], $store->load(7));
+        self::assertSame(['pid' => null, 'recoveredAt' => null, 'offlineSince' => null, 'restartFailures' => 0], $store->load(7));
     }
 
     public function testSaveAndLoadRoundTrip(): void
     {
         $store = new StreamStateStore($this->directory());
-        $store->save(7, ['pid' => 123, 'recoveredAt' => 456]);
+        $store->save(7, ['pid' => 123, 'recoveredAt' => 456, 'offlineSince' => null, 'restartFailures' => 0]);
 
-        self::assertSame(['pid' => 123, 'recoveredAt' => 456], $store->load(7));
+        self::assertSame(['pid' => 123, 'recoveredAt' => 456, 'offlineSince' => null, 'restartFailures' => 0], $store->load(7));
+    }
+
+    public function testSaveAndLoadBackOffState(): void
+    {
+        $store = new StreamStateStore($this->directory());
+        $store->save(7, ['pid' => null, 'recoveredAt' => null, 'offlineSince' => 1000, 'restartFailures' => 3]);
+
+        self::assertSame(['pid' => null, 'recoveredAt' => null, 'offlineSince' => 1000, 'restartFailures' => 3], $store->load(7));
     }
 
     public function testCorruptFileFallsBackToDefaults(): void
@@ -32,7 +40,7 @@ final class StreamStateStoreTest extends TestCase
 
         $store = new StreamStateStore($directory);
 
-        self::assertSame(['pid' => null, 'recoveredAt' => null], $store->load(9));
+        self::assertSame(['pid' => null, 'recoveredAt' => null, 'offlineSince' => null, 'restartFailures' => 0], $store->load(9));
     }
 
     public function testCreatesNestedDirectory(): void

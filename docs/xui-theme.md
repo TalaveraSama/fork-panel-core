@@ -3,6 +3,9 @@
 Tema visual inspirado en XUI.one 1.5.13 para el panel propio. No copia código del
 original: reproduce la paleta y la jerarquía observadas en el laboratorio.
 
+Es el tema **por defecto**: el panel arranca con `xuione` salvo que se
+elija otro en `localStorage`.
+
 ## Uso
 
 El botón de tema de la cabecera rota en este orden:

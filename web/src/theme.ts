@@ -5,7 +5,9 @@ const KEY = 'fpc_theme'
 export function storedTheme(): Theme {
   const value = localStorage.getItem(KEY)
   if (value === 'light' || value === 'dark' || value === 'xuione') return value
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  // XUI.one look is the default: the panel boots with the teal header,
+  // dark sidebar and orange actions observed in the reference design.
+  return 'xuione'
 }
 
 export function applyTheme(theme: Theme): void {
