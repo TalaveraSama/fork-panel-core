@@ -189,6 +189,13 @@ final class AuthAndLinesTest extends WebTestCase
         ], $headers);
         $stream = json_decode((string) $client->getResponse()->getContent(), true);
 
+        $client->jsonRequest('POST', '/api/v1/streams', [
+            'name' => 'XC Movie',
+            'kind' => 'movie',
+            'source_url' => 'https://origin.example.com/movie.mp4',
+        ], $headers);
+        $movie = json_decode((string) $client->getResponse()->getContent(), true);
+
         $client->request('GET', '/player_api.php?username=xc-line&password=xc-secret-123');
         self::assertResponseIsSuccessful();
         $loginPayload = json_decode((string) $client->getResponse()->getContent(), true);
@@ -217,18 +224,27 @@ final class AuthAndLinesTest extends WebTestCase
         self::assertSame([1], $live[0]['category_ids']);
         self::assertSame('', $live[0]['thumbnail']);
 
+        $client->request('GET', '/xmltv.php?username=xc-line&password=xc-secret-123');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('generator-info-name="XUI.one"', (string) $client->getResponse()->getContent());
+
         $client->request('GET', '/get.php?username=xc-line&password=xc-secret-123&type=m3u_plus&output=ts');
         self::assertResponseIsSuccessful();
         $playlist = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('#EXTM3U', $playlist);
         self::assertStringContainsString('#EXT-X-SESSION-DATA:DATA-ID="com.xui.1_5_13"', $playlist);
         self::assertMatchesRegularExpression('#/live/[a-f0-9]{32}/' . $stream['xtream_id'] . '\.ts#', $playlist);
-        preg_match('#/live/([a-f0-9]{32})/#', $playlist, $matches);
+        self::assertMatchesRegularExpression('#/movie/[a-f0-9]{32}/' . $movie['xtream_id'] . '\.mp4#', $playlist);
+        preg_match('#/(?:live|movie)/([a-f0-9]{32})/#', $playlist, $matches);
         $accessToken = $matches[1] ?? '';
 
         $client->request('GET', '/live/' . $accessToken . '/' . $stream['xtream_id'] . '.ts');
         self::assertResponseStatusCodeSame(302);
         self::assertStringContainsString('/v1/playlists/', (string) $client->getResponse()->headers->get('Location'));
+
+        $client->request('GET', '/movie/' . $accessToken . '/' . $movie['xtream_id'] . '.mp4');
+        self::assertResponseStatusCodeSame(302);
+        self::assertStringContainsString('movie.mp4', (string) $client->getResponse()->headers->get('Location'));
     }
 
     public function testSeriesEpisodesAndS3Grant(): void
