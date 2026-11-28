@@ -34,6 +34,20 @@ final class StreamWorker
     }
 
     /**
+     * @return array{pid:?int,recoveredAt:?int}
+     */
+    public function state(): array
+    {
+        return ['pid' => $this->pid, 'recoveredAt' => $this->recoveredAt];
+    }
+
+    public function restore(?int $pid, ?int $recoveredAt): void
+    {
+        $this->pid = $pid;
+        $this->recoveredAt = $recoveredAt;
+    }
+
+    /**
      * @param array<string, mixed> $options
      *
      * @return 'keep'|'offline'|'wait'|'restart'

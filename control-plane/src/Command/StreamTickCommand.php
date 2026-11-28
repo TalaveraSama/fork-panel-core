@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Streaming\StreamReconciler;
+use App\Streaming\StreamStateStore;
+use App\Streaming\StreamWorker;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -15,8 +17,11 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand(name: 'app:stream:tick', description: 'Run one reconciliation tick for a stream')]
 final class StreamTickCommand extends Command
 {
-    public function __construct(private readonly StreamReconciler $reconciler)
-    {
+    public function __construct(
+        private readonly StreamReconciler $reconciler,
+        private readonly StreamWorker $worker,
+        private readonly StreamStateStore $state,
+    ) {
         parent::__construct();
     }
 
@@ -32,14 +37,19 @@ final class StreamTickCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $streamId = (int) $input->getArgument('streamId');
+        $state = $this->state->load($streamId);
+        $this->worker->restore($state['pid'], $state['recoveredAt']);
+
         $decision = $this->reconciler->tick([
             'binary' => (string) $input->getOption('binary'),
             'source' => (string) $input->getArgument('source'),
-            'streamId' => (int) $input->getArgument('streamId'),
+            'streamId' => $streamId,
             'outputDir' => (string) $input->getOption('output'),
             'mode' => (string) $input->getOption('mode'),
         ]);
 
+        $this->state->save($streamId, $this->worker->state());
         $output->writeln($decision);
 
         return Command::SUCCESS;

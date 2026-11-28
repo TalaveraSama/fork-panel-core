@@ -32,6 +32,10 @@ services:
             $supervisor: '@App\Streaming\StreamSupervisor'
             $now: null
 
+    App\Streaming\StreamStateStore:
+        arguments:
+            $directory: '%kernel.project_dir%/var/streams'
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'

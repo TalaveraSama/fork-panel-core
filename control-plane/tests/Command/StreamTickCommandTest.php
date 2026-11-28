@@ -8,66 +8,55 @@ use App\Command\StreamTickCommand;
 use App\Streaming\ProcessRunner;
 use App\Streaming\SourceProbe;
 use App\Streaming\StreamReconciler;
+use App\Streaming\StreamStateStore;
 use App\Streaming\StreamSupervisor;
 use App\Streaming\StreamWorker;
-use Symfony\Component\Console\Tester\CommandTester;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 
 final class StreamTickCommandTest extends TestCase
 {
-    public function testReportsOfflineWhenOriginIsDown(): void
+    public function testReportsOfflineWhenOriginIsDownAndPersistsState(): void
     {
-        $runner = $this->runner();
-        $tester = new CommandTester($this->command($runner, $this->probe(false), static fn (): int => 0));
+        [$tester, $store, $runner] = $this->command(false);
 
         $tester->execute(['streamId' => '5', 'source' => 'https://origin.example.com/live.m3u8']);
 
         self::assertSame('offline', trim($tester->getDisplay()));
         self::assertCount(0, $runner->started);
+        self::assertSame(['pid' => null, 'recoveredAt' => null], $store->load(5));
     }
 
-    public function testWaitsThenRestartsAfterTheWindow(): void
+    public function testWaitsAndStoresRecoveryTime(): void
     {
-        $runner = $this->runner();
-        $now = 0;
-        $tester = new CommandTester($this->command($runner, $this->probe(true), static function () use (&$now): int {
-            return $now;
-        }));
+        [$tester, $store] = $this->command(true);
 
         $tester->execute(['streamId' => '5', 'source' => 'https://origin.example.com/live.m3u8']);
+
         self::assertSame('wait', trim($tester->getDisplay()));
+        $state = $store->load(5);
+        self::assertNull($state['pid']);
+        self::assertNotNull($state['recoveredAt']);
+    }
 
-        $now = 60;
+    public function testRestartsFromPersistedRecoveryState(): void
+    {
+        [$tester, $store, $runner] = $this->command(true);
+        $store->save(5, ['pid' => null, 'recoveredAt' => time() - 61]);
+
         $tester->execute(['streamId' => '5', 'source' => 'https://origin.example.com/live.m3u8']);
+
         self::assertSame('restart', trim($tester->getDisplay()));
         self::assertCount(1, $runner->started);
+        self::assertSame(4242, $store->load(5)['pid']);
     }
 
-    private function command(ProcessRunner $runner, SourceProbe $probe, \Closure $now): StreamTickCommand
+    /**
+     * @return array{CommandTester, StreamStateStore, ProcessRunner}
+     */
+    private function command(bool $available): array
     {
-        return new StreamTickCommand(new StreamReconciler(
-            new StreamWorker(new StreamSupervisor($runner), $now),
-            $probe,
-        ));
-    }
-
-    private function probe(bool $available): SourceProbe
-    {
-        return new class($available) implements SourceProbe {
-            public function __construct(private readonly bool $available)
-            {
-            }
-
-            public function isAvailable(string $url): bool
-            {
-                return $this->available;
-            }
-        };
-    }
-
-    private function runner(): ProcessRunner
-    {
-        return new class implements ProcessRunner {
+        $runner = new class implements ProcessRunner {
             /** @var list<list<string>> */
             public array $started = [];
 
@@ -87,6 +76,20 @@ final class StreamTickCommandTest extends TestCase
                 return false;
             }
         };
+        $probe = new class($available) implements SourceProbe {
+            public function __construct(private readonly bool $available)
+            {
+            }
+
+            public function isAvailable(string $url): bool
+            {
+                return $this->available;
+            }
+        };
+        $store = new StreamStateStore(sys_get_temp_dir() . '/fpc-state-' . bin2hex(random_bytes(4)));
+        $worker = new StreamWorker(new StreamSupervisor($runner));
+        $command = new StreamTickCommand(new StreamReconciler($worker, $probe), $worker, $store);
+
+        return [new CommandTester($command), $store, $runner];
     }
 }
-
