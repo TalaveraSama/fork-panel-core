@@ -36,6 +36,18 @@ sudo rm -rf /opt/fork-panel-core/control-plane/var/streams/2.json
 sudo systemctl daemon-reload
 ```
 
+## Cola VOD
+
+```bash
+sudo install -m 644 deploy/systemd/fork-panel-vod.service /etc/systemd/system/
+sudo install -m 644 deploy/systemd/fork-panel-vod.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now fork-panel-vod.timer
+```
+
+Procesa `app:vod:tick` cada 30 s. Sin este timer, los trabajos creados desde
+Engine → VOD start quedan en `queued`.
+
 ## Notas
 
 - El servicio es `oneshot`: cada disparo ejecuta un único `tick`.
