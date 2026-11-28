@@ -129,6 +129,44 @@ final class XuiContract
     }
 
     /**
+     * @param list<array{id:int|string,name:string,title?:string,year?:int|string|null,icon?:string,rating?:int|float,rating_5based?:int|float,added?:int|string,plot?:string,cast?:string,director?:string,genre?:string,release_date?:string,youtube_trailer?:string,episode_run_time?:string,category_id:int|string,category_ids?:list<int>,container_extension?:string,direct_source?:string}> $streams
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function vodStreams(array $streams): array
+    {
+        $result = [];
+        foreach ($streams as $index => $stream) {
+            $result[] = [
+                'num' => (int) ($stream['num'] ?? $index + 1),
+                'name' => (string) $stream['name'],
+                'title' => (string) ($stream['title'] ?? $stream['name']),
+                'year' => $stream['year'] ?? null,
+                'stream_type' => 'movie',
+                'stream_id' => (int) $stream['id'],
+                'stream_icon' => (string) ($stream['icon'] ?? ''),
+                'rating' => $stream['rating'] ?? 0,
+                'rating_5based' => $stream['rating_5based'] ?? 0,
+                'added' => (string) ($stream['added'] ?? time()),
+                'plot' => (string) ($stream['plot'] ?? ''),
+                'cast' => (string) ($stream['cast'] ?? ''),
+                'director' => (string) ($stream['director'] ?? ''),
+                'genre' => (string) ($stream['genre'] ?? ''),
+                'release_date' => (string) ($stream['release_date'] ?? ''),
+                'youtube_trailer' => (string) ($stream['youtube_trailer'] ?? ''),
+                'episode_run_time' => (string) ($stream['episode_run_time'] ?? ''),
+                'category_id' => (string) $stream['category_id'],
+                'category_ids' => array_values($stream['category_ids'] ?? [(int) $stream['category_id']]),
+                'container_extension' => (string) ($stream['container_extension'] ?? 'mp4'),
+                'custom_sid' => '',
+                'direct_source' => (string) ($stream['direct_source'] ?? ''),
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
      * @param list<array{id:string,name:string,icon?:?string}> $channels
      * @param list<array{channel:string,start:string,stop:string,title:string,desc?:?string}> $programmes
      */

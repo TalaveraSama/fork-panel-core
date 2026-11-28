@@ -85,8 +85,38 @@ final class XuiContractTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    public function testEpgListingsMatchCapturedContract(): void
+    public function testVodStreamsMatchCapturedContract(): void
     {
+        $expected = $this->fixture('vod_streams.json');
+        $actual = XuiContract::vodStreams(array_map(
+            static fn (array $stream): array => [
+                'id' => $stream['stream_id'],
+                'name' => $stream['name'],
+                'title' => $stream['title'],
+                'year' => $stream['year'],
+                'icon' => $stream['stream_icon'],
+                'rating' => $stream['rating'],
+                'rating_5based' => $stream['rating_5based'],
+                'added' => $stream['added'],
+                'plot' => $stream['plot'],
+                'cast' => $stream['cast'],
+                'director' => $stream['director'],
+                'genre' => $stream['genre'],
+                'release_date' => $stream['release_date'],
+                'youtube_trailer' => $stream['youtube_trailer'],
+                'episode_run_time' => $stream['episode_run_time'],
+                'category_id' => $stream['category_id'],
+                'category_ids' => $stream['category_ids'],
+                'container_extension' => $stream['container_extension'],
+                'direct_source' => $stream['direct_source'],
+            ],
+            $expected,
+        ));
+
+        self::assertSame($expected, $actual);
+    }
+
+    public function testEpgListingsMatchCapturedContract(): void    {
         self::assertSame($this->fixture('epg.json'), XuiContract::epgListings());
     }
 

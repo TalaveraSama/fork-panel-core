@@ -295,20 +295,18 @@ final class XtreamController
      */
     private function vodStreams(Line $line): array
     {
-        return array_map(fn (Stream $stream): array => [
-            'num' => 1,
+        return XuiContract::vodStreams(array_map(fn (Stream $stream): array => [
+            'id' => $stream->xtreamId(),
             'name' => $stream->name(),
-            'stream_type' => 'movie',
-            'stream_id' => $stream->xtreamId(),
-            'stream_icon' => '',
-            'rating' => '0',
-            'rating_5based' => 0.0,
-            'added' => (string) $stream->createdAt()->getTimestamp(),
-            'category_id' => '1',
+            'year' => $stream->year(),
+            'icon' => '',
+            'added' => $this->addedTimestamp($stream),
+            'plot' => (string) ($stream->description() ?? ''),
+            'category_id' => 1,
+            'category_ids' => [1],
             'container_extension' => 'mp4',
-            'custom_sid' => '',
             'direct_source' => '',
-        ], $this->streams($line, 'movie'));
+        ], $this->streams($line, 'movie')));
     }
 
     /**
