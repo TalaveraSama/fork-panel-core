@@ -218,10 +218,14 @@ final class AuthAndLinesTest extends WebTestCase
 
         $client->request('GET', '/get.php?username=xc-line&password=xc-secret-123&type=m3u_plus&output=ts');
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString('#EXTM3U', (string) $client->getResponse()->getContent());
-        self::assertStringContainsString('/live/xc-line/xc-secret-123/' . $stream['xtream_id'] . '.m3u8', (string) $client->getResponse()->getContent());
+        $playlist = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('#EXTM3U', $playlist);
+        self::assertStringContainsString('#EXT-X-SESSION-DATA:DATA-ID="com.xui.1_5_13"', $playlist);
+        self::assertMatchesRegularExpression('#/live/[a-f0-9]{32}/' . $stream['xtream_id'] . '\.ts#', $playlist);
+        preg_match('#/live/([a-f0-9]{32})/#', $playlist, $matches);
+        $accessToken = $matches[1] ?? '';
 
-        $client->request('GET', '/live/xc-line/xc-secret-123/' . $stream['xtream_id'] . '.m3u8');
+        $client->request('GET', '/live/' . $accessToken . '/' . $stream['xtream_id'] . '.ts');
         self::assertResponseStatusCodeSame(302);
         self::assertStringContainsString('/v1/playlists/', (string) $client->getResponse()->headers->get('Location'));
     }
@@ -534,7 +538,11 @@ XML;
         self::assertSame('Bouquet Stream', $live[0]['name']);
         self::assertNotSame($outside['name'], $live[0]['name']);
 
-        $client->request('GET', '/live/owned-line/owned-secret-123/' . $outside['xtream_id'] . '.m3u8');
+        $client->request('GET', '/get.php?username=owned-line&password=owned-secret-123&type=m3u_plus&output=ts');
+        self::assertResponseIsSuccessful();
+        preg_match('#/live/([a-f0-9]{32})/#', (string) $client->getResponse()->getContent(), $matches);
+
+        $client->request('GET', '/live/' . ($matches[1] ?? '') . '/' . $outside['xtream_id'] . '.ts');
         self::assertResponseStatusCodeSame(404);
     }
 

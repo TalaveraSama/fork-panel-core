@@ -30,6 +30,9 @@ class Line
     #[ORM\Column(name: 'secret_hash', type: 'string', length: 255)]
     private string $secretHash;
 
+    #[ORM\Column(name: 'access_token', type: 'string', length: 32, unique: true)]
+    private string $accessToken;
+
     #[ORM\Column(name: 'max_connections', type: 'smallint')]
     private int $maxConnections;
 
@@ -52,6 +55,7 @@ class Line
         $this->tenant = $tenant;
         $this->username = $username;
         $this->secretHash = $secretHash;
+        $this->accessToken = bin2hex(random_bytes(16));
         $this->maxConnections = $maxConnections;
         $this->createdAt = new \DateTimeImmutable();
     }
@@ -104,6 +108,18 @@ class Line
     public function secretHash(): string
     {
         return $this->secretHash;
+    }
+
+    public function accessToken(): string
+    {
+        return $this->accessToken;
+    }
+
+    public function regenerateAccessToken(): string
+    {
+        $this->accessToken = bin2hex(random_bytes(16));
+
+        return $this->accessToken;
     }
 
     public function status(): string

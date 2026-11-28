@@ -78,25 +78,25 @@ final class XtreamController
             return new Response('Not found', 404);
         }
 
-        $username = rawurlencode($line->username());
-        $password = rawurlencode((string) $request->query->get('password', ''));
-        $lines = ['#EXTM3U'];
+        $token = $line->accessToken();
+        $base = rtrim($request->getSchemeAndHttpHost(), '/');
+        $lines = [
+            '#EXTM3U',
+            '#EXT-X-SESSION-DATA:DATA-ID="com.xui.1_5_13"',
+        ];
 
         foreach ($this->streams($line, 'live') as $stream) {
+            $name = $this->escape($stream->name());
             $lines[] = sprintf(
-                '#EXTINF:-1 tvg-id="" tvg-name="%1$s" tvg-logo="%2$s" group-title="Live",%1$s',
-                $this->escape($stream->name()),
-                $this->escape('')
+                '#EXTINF:-1 xui-id="%d" tvg-id="" tvg-name="%s" tvg-logo="" group-title="Live",%s',
+                $stream->xtreamId(),
+                $name,
+                $name,
             );
-            $lines[] = rtrim($request->getSchemeAndHttpHost(), '/') . sprintf(
-                '/live/%s/%s/%s.m3u8',
-                $username,
-                $password,
-                $stream->xtreamId()
-            );
+            $lines[] = $base . sprintf('/live/%s/%s.ts', $token, $stream->xtreamId());
         }
 
-        return new Response(implode("\n", $lines) . "\n", 200, ['Content-Type' => 'audio/x-mpegurl; charset=utf-8']);
+        return new Response(implode("\n", $lines) . "\n", 200, ['Content-Type' => 'application/octet-stream']);
     }
 
     #[Route('/xmltv.php', name: 'xtream_xmltv', methods: ['GET'])]
@@ -148,11 +148,11 @@ final class XtreamController
         return new Response($xml, 200, ['Content-Type' => 'application/xml; charset=utf-8']);
     }
 
-    #[Route('/live/{username}/{password}/{file}', name: 'xtream_live', methods: ['GET'])]
-    public function live(string $username, string $password, string $file): Response
+    #[Route('/live/{token}/{file}', name: 'xtream_live', methods: ['GET'])]
+    public function live(string $token, string $file): Response
     {
-        $line = $this->lineByCredentials($username, $password);
-        if ($line === null) {
+        $line = $this->em->getRepository(Line::class)->findOneBy(['accessToken' => $token]);
+        if (!$line instanceof Line) {
             return new Response('Not found', 404);
         }
 
