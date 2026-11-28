@@ -50,6 +50,23 @@ los totales del gateway leídos de `/v1/stats`.
 | `ENGINE_PROGRESS_URL` | control-plane | Base que ffmpeg usa para `-progress` (por defecto `http://127.0.0.1`) |
 | `GATEWAY_OFFLINE_FILE` | data-plane | Placeholder TS servido cuando el origen no responde |
 
+## Port del motor del panel anterior (XC_VM, AGPL-3.0 — solo comportamiento)
+
+El motor de `fork_xc_vm` (XC_VM, licencia AGPL-3.0, no puede copiarse a este
+repo propietario) se portó **a nivel de comportamiento** con implementación y
+tests propios:
+
+| Conducta de XC_VM | Port propio en este repo |
+|---|---|
+| Validación de línea con marcadores por estado (offline/expired/banned) en vez de errores opacos | `Streaming/Auth/StreamAccessGuard` + `Streaming/Delivery/OffAirSelector`: las rutas Xtream sirven el placeholder correspondiente (`X-Off-Air: <marker>`), configurable por tenant (`offair_*_path`) |
+| Límite de conexiones con expulsión: primero la sesión más vieja del mismo IP+UA, luego mismo IP, luego la más antigua global | `Streaming/Auth/ConnectionEvictor` + `ConnectionStore` (JSON por línea, expira por inactividad 300 s); `active_cons` expuesto en `player_api` |
+| Comprobación de PID vía `/proc` (el pid debe seguir siendo ffmpeg) | `Streaming/Health/ProcessProbe`, usado por la API/UI del motor |
+| Monitor global de streams (crons/monitor) | `app:engine:monitor`: un pase que reconclia todos los streams activos con su estado persistido (backoff incluido) |
+| VOD on-demand: la primera petición de una película encola la copia | `XtreamController::startVodOnDemand` con la cola `VodJobStore` |
+
+El motor multi-servidor/balancers de XC_VM (ProxySelector, StreamRedirector,
+capacity por servidor) requiere el dominio de servidores; está en el roadmap.
+
 ## Comandos
 
 ```bash

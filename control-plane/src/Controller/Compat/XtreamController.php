@@ -9,8 +9,14 @@ use App\Entity\Line;
 use App\Entity\LineBouquet;
 use App\Entity\BouquetItem;
 use App\Entity\Stream;
+use App\Settings\FfmpegSettings;
+use App\Streaming\Auth\ConnectionStore;
+use App\Streaming\Auth\StreamAccessGuard;
+use App\Streaming\Delivery\OffAirSelector;
 use App\Streaming\StreamGrantService;
+use App\Streaming\VodJobStore;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,6 +32,12 @@ final class XtreamController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly StreamGrantService $grants,
+        private readonly StreamAccessGuard $accessGuard,
+        private readonly ConnectionStore $connections,
+        private readonly VodJobStore $vodJobs,
+        private readonly FfmpegSettings $ffmpeg,
+        private readonly string $vodDir,
+        private readonly string $offlineDir,
     ) {
     }
 
@@ -164,17 +176,24 @@ final class XtreamController
     }
 
     #[Route('/live/{token}/{file}', name: 'xtream_live', methods: ['GET'])]
-    public function live(string $token, string $file): Response
+    public function live(string $token, string $file, Request $request): Response
     {
         $line = $this->em->getRepository(Line::class)->findOneBy(['accessToken' => $token]);
         if (!$line instanceof Line) {
             return new Response('Not found', 404);
         }
 
+        $blocked = $this->accessResponse($request, $line);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         $stream = $this->streamFromFile($line, $file, 'live');
         if ($stream === null) {
             return new Response('Not found', 404);
         }
+
+        $this->registerConnection($request, $line);
 
         $grant = $this->grants->issue($stream, $line);
 
@@ -182,11 +201,16 @@ final class XtreamController
     }
 
     #[Route('/series/{token}/{file}', name: 'xtream_series_play', methods: ['GET'])]
-    public function seriesEpisode(string $token, string $file): Response
+    public function seriesEpisode(string $token, string $file, Request $request): Response
     {
         $line = $this->lineByToken($token);
         if ($line === null) {
             return new Response('Not found', 404);
+        }
+
+        $blocked = $this->accessResponse($request, $line);
+        if ($blocked !== null) {
+            return $blocked;
         }
 
         $episode = $this->episodeFromFile($line, $file);
@@ -194,23 +218,33 @@ final class XtreamController
             return new Response('Not found', 404);
         }
 
+        $this->registerConnection($request, $line);
+
         $grant = $this->grants->issueSource($episode->stream(), $line, $episode->sourceUrl());
 
         return new RedirectResponse($grant['url'], 302);
     }
 
     #[Route('/movie/{token}/{file}', name: 'xtream_movie', methods: ['GET'])]
-    public function movie(string $token, string $file): Response
+    public function movie(string $token, string $file, Request $request): Response
     {
         $line = $this->lineByToken($token);
         if ($line === null) {
             return new Response('Not found', 404);
         }
 
+        $blocked = $this->accessResponse($request, $line);
+        if ($blocked !== null) {
+            return $blocked;
+        }
+
         $stream = $this->streamFromFile($line, $file, 'movie');
         if ($stream === null) {
             return new Response('Not found', 404);
         }
+
+        $this->registerConnection($request, $line);
+        $this->startVodOnDemand($stream);
 
         $grant = $this->grants->issue($stream, $line);
 
@@ -218,11 +252,16 @@ final class XtreamController
     }
 
     #[Route('/live/{username}/{password}/{file}', name: 'xtream_live_legacy', methods: ['GET'])]
-    public function liveLegacy(string $username, string $password, string $file): Response
+    public function liveLegacy(string $username, string $password, string $file, Request $request): Response
     {
         $line = $this->lineByCredentials($username, $password);
         if ($line === null) {
             return new Response('Not found', 404);
+        }
+
+        $blocked = $this->accessResponse($request, $line);
+        if ($blocked !== null) {
+            return $blocked;
         }
 
         $stream = $this->streamFromFile($line, $file, 'live');
@@ -230,15 +269,22 @@ final class XtreamController
             return new Response('Not found', 404);
         }
 
+        $this->registerConnection($request, $line);
+
         return new RedirectResponse($this->grants->issue($stream, $line)['url'], 302);
     }
 
     #[Route('/movie/{username}/{password}/{file}', name: 'xtream_movie_legacy', methods: ['GET'])]
-    public function movieLegacy(string $username, string $password, string $file): Response
+    public function movieLegacy(string $username, string $password, string $file, Request $request): Response
     {
         $line = $this->lineByCredentials($username, $password);
         if ($line === null) {
             return new Response('Not found', 404);
+        }
+
+        $blocked = $this->accessResponse($request, $line);
+        if ($blocked !== null) {
+            return $blocked;
         }
 
         $stream = $this->streamFromFile($line, $file, 'movie');
@@ -246,15 +292,23 @@ final class XtreamController
             return new Response('Not found', 404);
         }
 
+        $this->registerConnection($request, $line);
+        $this->startVodOnDemand($stream);
+
         return new RedirectResponse($this->grants->issue($stream, $line)['url'], 302);
     }
 
     #[Route('/series/{username}/{password}/{file}', name: 'xtream_series_legacy', methods: ['GET'])]
-    public function seriesLegacy(string $username, string $password, string $file): Response
+    public function seriesLegacy(string $username, string $password, string $file, Request $request): Response
     {
         $line = $this->lineByCredentials($username, $password);
         if ($line === null) {
             return new Response('Not found', 404);
+        }
+
+        $blocked = $this->accessResponse($request, $line);
+        if ($blocked !== null) {
+            return $blocked;
         }
 
         $episode = $this->episodeFromFile($line, $file);
@@ -295,6 +349,9 @@ final class XtreamController
             'exp_date' => (string) ($line->expiresAt()?->getTimestamp() ?? 0),
             'created_at' => (string) $line->createdAt()->getTimestamp(),
             'max_connections' => $line->maxConnections(),
+            'active_cons' => $this->connections->count($line->id()->toBase32()),
+            'status' => $line->status() === 'active' ? 'Active' : ucfirst($line->status()),
+            'is_trial' => 0,
             'formats' => ['m3u8', 'ts', 'rtmp'],
         ];
     }
@@ -497,6 +554,103 @@ final class XtreamController
         }
 
         return false;
+    }
+
+    /**
+     * Guard for the delivery routes: expired/disabled lines get the matching
+     * placeholder video (offline/expired/banned) instead of an opaque error,
+     * and every served request occupies a connection slot.
+     */
+    private function accessResponse(Request $request, Line $line): ?Response
+    {
+        $decision = $this->accessGuard->check($line, $this->now());
+        if ($decision['allowed']) {
+            return null;
+        }
+
+        return $this->offAirResponse($line, $decision['marker']);
+    }
+
+    private function registerConnection(Request $request, Line $line): void
+    {
+        $session = hash('sha256', (string) $request->getClientIp() . '|' . (string) $request->headers->get('User-Agent', ''));
+        $this->connections->acquire(
+            $line->id()->toBase32(),
+            $session,
+            (string) $request->getClientIp(),
+            (string) $request->headers->get('User-Agent', ''),
+            $line->maxConnections(),
+            $this->now()->getTimestamp(),
+        );
+    }
+
+    private function offAirResponse(Line $line, string $marker): Response
+    {
+        $file = $this->offAirSelector($line)->fileFor($marker);
+        if ($file === null) {
+            return new Response('Not available', 503);
+        }
+
+        return new BinaryFileResponse($file, 200, [
+            'Content-Type' => 'video/mp2t',
+            'Cache-Control' => 'no-store',
+            'X-Off-Air' => $marker,
+        ]);
+    }
+
+    /**
+     * Placeholder overrides come from the line's tenant settings when present
+     * (offair_offline_path / offair_expired_path / offair_banned_path).
+     */
+    private function offAirSelector(Line $line): OffAirSelector
+    {
+        $settings = $this->em->getRepository(\App\Entity\Setting::class)->findBy([
+            'tenant' => $line->tenant(),
+            'key' => ['offair_offline_path', 'offair_expired_path', 'offair_banned_path'],
+        ]);
+
+        $map = ['offair_offline_path' => 'offline', 'offair_expired_path' => 'expired', 'offair_banned_path' => 'banned'];
+        $paths = [];
+        foreach ($settings as $setting) {
+            $marker = $map[$setting->key()] ?? null;
+            if ($marker !== null && $setting->value() !== null && $setting->value() !== '') {
+                $paths[$marker] = (string) $setting->value();
+            }
+        }
+
+        return new OffAirSelector($this->offlineDir, $paths);
+    }
+
+    /**
+     * On-demand VOD: when a client asks for a movie whose prepared file is
+     * missing, the copy is queued (behaviour of the previous engine's
+     * on-demand start). The grant keeps pointing at the origin meanwhile.
+     */
+    private function startVodOnDemand(Stream $stream): void
+    {
+        $numericId = $stream->xtreamId() !== 0 ? $stream->xtreamId() : crc32($stream->id()->toBinary());
+        $target = rtrim($this->vodDir, '/') . '/' . $numericId . '.mp4';
+        if (is_file($target) && filesize($target) > 0) {
+            return;
+        }
+
+        $job = $this->vodJobs->latestForStream($numericId);
+        if ($job !== null && in_array((string) $job['status'], ['queued', 'running'], true)) {
+            return;
+        }
+
+        $this->vodJobs->enqueue(
+            $numericId,
+            $stream->sourceUrl(),
+            $target,
+            'movie',
+            (string) ($this->ffmpeg->get($stream->tenant())['binary'] ?? 'ffmpeg'),
+        );
+    }
+
+    private function now(): \DateTimeInterface
+    {
+        return new \DateTimeImmutable('now');
     }
 
     private function streamFromFile(Line $line, string $file, string $kind): ?Stream

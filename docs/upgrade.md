@@ -75,9 +75,25 @@ destructivas); aun así, `scripts/backup-native.sh` corre a diario y
 
 ## Tareas periódicas nuevas (opcionales)
 
-- Cola VOD: `php bin/console app:vod:tick` cada minuto (cron o timer), procesa
-  la cola creada desde el panel (Engine → VOD start).
+- **Monitor del motor**: `php bin/console app:engine:monitor` cada 15 s (cron o
+  timer) reconclia todos los streams activos en un solo comando, con back-off
+  persistido. Alternativa a los timers `fork-panel-stream@*` por stream.
+- Cola VOD: `php bin/console app:vod:tick` cada minuto, procesa la cola creada
+  desde el panel (Engine → VOD start) **y** el arranque on-demand (la primera
+  petición de una película encola la copia).
 - Los timers `fork-panel-stream@*` existentes siguen funcionando igual.
+
+## Descargar el release de un repo privado
+
+Los assets de un release en un repo **privado** responden 404 a `wget` sin
+credenciales. Opciones (sin pegar tokens en chats ni scripts compartidos):
+
+1. **Navegador** (sesión de GitHub ya iniciada): abrir la página del release,
+   descargar el asset y copiarlo al VPS con `scp`.
+2. **GitHub CLI en el VPS**: `gh auth login` y luego
+   `gh release download v0.25.0-motor-xuione -R TalaveraSama/fork-panel-core`.
+3. Hacer el repo público si el contenido ya no es sensible (decisión del
+   propietario; los bundles llevan el panel completo).
 
 ## Verificación post-upgrade
 

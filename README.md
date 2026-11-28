@@ -74,6 +74,11 @@ See [docs/architecture.md](docs/architecture.md), the
   stream JSON progress (`POST /progress`), serial VOD queue with fast-start
   MP4 output, offline placeholder in the data plane, restart after recovery
   with 60→900 s back-off, engine API + panel UI.
+- Engine behaviours ported from the previous panel (XC_VM, AGPL-3.0 —
+  behaviour only): state markers (offline/expired/banned) with per-tenant
+  placeholder videos, connection limit with eviction policy (same IP+UA
+  first), `/proc`-verified process probe, one-pass `app:engine:monitor`,
+  on-demand VOD start and `active_cons` in the Xtream login.
 - Go data plane: HLS playlist rewrite, single-flight segment cache, Range,
   SSRF allow-list, offline fallback (`GATEWAY_OFFLINE_FILE`), totals via
   `/v1/stats` and metrics.

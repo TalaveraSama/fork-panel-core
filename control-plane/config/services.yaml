@@ -40,6 +40,16 @@ services:
         arguments:
             $directory: '%kernel.project_dir%/var/content/streams'
 
+    App\Streaming\Auth\ConnectionStore:
+        arguments:
+            $directory: '%kernel.project_dir%/var/connections'
+            $timeoutSeconds: 300
+
+    App\Controller\Compat\XtreamController:
+        arguments:
+            $vodDir: '%kernel.project_dir%/var/content/vod'
+            $offlineDir: '%kernel.project_dir%/var/content/offline'
+
     App\Streaming\VodJobStore:
         arguments:
             $directory: '%kernel.project_dir%/var/content/vod'

@@ -7,6 +7,7 @@ namespace App\Controller\Api;
 use App\Entity\Stream;
 use App\Entity\User;
 use App\Settings\FfmpegSettings;
+use App\Streaming\Health\ProcessProbe;
 use App\Streaming\ProcessRunner;
 use App\Streaming\ProgressStore;
 use App\Streaming\StreamGrantService;
@@ -42,6 +43,7 @@ final class EngineController
         private readonly ProgressStore $progress,
         private readonly VodJobStore $vodJobs,
         private readonly ProcessRunner $runner,
+        private readonly ProcessProbe $probe,
         private readonly FfmpegSettings $ffmpeg,
         private readonly StreamGrantService $grants,
         private readonly string $streamsDir,
@@ -223,7 +225,7 @@ final class EngineController
     {
         $state = $this->stateStore->load($numericId);
         $pid = $state['pid'];
-        $running = $pid !== null && $this->runner->isAlive($pid);
+        $running = $pid !== null && $this->runner->isAlive($pid) && $this->probe->isAlive($pid);
 
         $status = 'idle';
         if ($running) {
