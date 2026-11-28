@@ -295,6 +295,7 @@ final class LineController
         return [
             'id' => $line->id()->toRfc4122(),
             'username' => $line->username(),
+            'access_token' => $line->accessToken(),
             'max_connections' => $line->maxConnections(),
             'expires_at' => $line->expiresAt()?->format(\DATE_ATOM),
             'status' => $line->status(),

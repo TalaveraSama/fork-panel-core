@@ -180,6 +180,7 @@ final class AuthAndLinesTest extends WebTestCase
             'password' => 'xc-secret-123',
         ], $headers);
         $line = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $line['access_token']);
 
         $client->jsonRequest('POST', '/api/v1/streams', [
             'name' => 'XC Live',
