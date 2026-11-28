@@ -24,6 +24,14 @@ services:
             $ttl: '%env(int:STREAM_GRANT_TTL)%'
             $requests: '@request_stack'
 
+    App\Streaming\ProcessRunner: '@App\Streaming\ProcOpenRunner'
+    App\Streaming\SourceProbe: '@App\Streaming\HttpSourceProbe'
+
+    App\Streaming\StreamWorker:
+        arguments:
+            $supervisor: '@App\Streaming\StreamSupervisor'
+            $now: null
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'
