@@ -382,3 +382,34 @@ body.theme-xuione .fpc-modal-box { background: #fff; }
 body.theme-xuione .main-header .text-muted { color: rgba(255, 255, 255, 0.78) !important; }
 body.theme-xuione .main-header .navbar-nav .nav-link.btn { color: #e9f7f9; }
 body.theme-xuione .main-header .nav-link:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* XUI.one login */
+body.theme-xuione .login-page {
+  background: radial-gradient(circle at 20% 10%, #126e7d 0, #0b3f49 45%, #072a31 100%);
+}
+body.theme-xuione .login-card {
+  background: #ffffff;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.4);
+  width: min(420px, 92vw);
+  padding: 34px 32px;
+}
+body.theme-xuione .login-card h1 { color: #0d5f6b; font-weight: 600; }
+body.theme-xuione .login-brand strong { color: #0d5f6b; }
+body.theme-xuione .login-brand small { color: #7b8496; }
+body.theme-xuione .login-brand .brand-mark { background: linear-gradient(135deg, #12b8c9, #0d7c8c); }
+body.theme-xuione .login-card input {
+  background: #f7f9fc;
+  border: 1px solid #d6dee8;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+body.theme-xuione .login-card input:focus { border-color: #0f7b8a; outline: 2px solid rgba(15, 123, 138, 0.18); }
+body.theme-xuione .login-card button.primary {
+  background: linear-gradient(135deg, #f39c12, #e67e22);
+  border: 0;
+  border-radius: 6px;
+  padding: 11px;
+  font-weight: 600;
+}

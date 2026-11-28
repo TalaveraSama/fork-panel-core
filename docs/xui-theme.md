@@ -26,6 +26,7 @@ Se guarda en `localStorage` con la clave `fpc_theme` y el valor `xuione`.
 
 ## Capturas
 
+![Login](xui-theme-login.png)
 ![Dashboard](xui-theme-dashboard.png)
 ![Streams](xui-theme-streams.png)
 ![Lines](xui-theme-lines.png)
