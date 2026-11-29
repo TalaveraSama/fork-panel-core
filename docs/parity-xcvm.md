@@ -55,7 +55,7 @@ Estados:
 | Dispositivos | Enigma2 | Parcial | Bouquet `userbouquet.fpc.tv` con servicios 4097 y auth por token/usuario; falta EPG y estados en el receptor |
 | Web | Panel Vue, tema XUI.one, Engine | Completo | — |
 | Web | Búsqueda global y acciones masivas | Completo | Búsqueda global y bulk enable/disable en streams, líneas y usuarios |
-| Facturación | Planes, facturas, wallet | Parcial | Planes, facturas, impuestos, renovación y PDF; falta pasarela de pago externa |
+| Facturación | Planes, facturas, wallet | Parcial | Planes, facturas, impuestos, renovación, PDF y webhook HMAC de pago; faltan proveedor concreto y reembolsos |
 | Módulos | Registro de módulos | Parcial | Falta instalar/actualizar/desinstalar con firma |
 | Operación | Backups PostgreSQL y verificación | Parcial | `pg_dump`, listado, descarga y `pg_restore --list`; faltan cifrado, timer y simulacro de restore |
 | Operación | Updates y rollback del panel | Parcial | Versión, backups, verificación y modo mantenimiento; faltan canal de release, checksum y rollback automático |

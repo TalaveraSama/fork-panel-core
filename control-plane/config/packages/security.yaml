@@ -32,6 +32,7 @@ security:
         - { path: ^/api/v1/metrics$, roles: PUBLIC_ACCESS }
         - { path: ^/api/v1/timeshift/[^/]+/, roles: PUBLIC_ACCESS }
         - { path: ^/api/v1/ingest/authorize$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/payments/webhook$, roles: PUBLIC_ACCESS }
         - { path: ^/api/v1/stalker/, roles: PUBLIC_ACCESS }
         - { path: ^/portal\.php$, roles: PUBLIC_ACCESS }
         - { path: ^/enigma2\.php$, roles: PUBLIC_ACCESS }

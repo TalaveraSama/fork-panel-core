@@ -100,6 +100,10 @@ services:
         arguments:
             $timeshiftDir: '%kernel.project_dir%/var/timeshift'
 
+    App\Controller\Api\PaymentWebhookController:
+        arguments:
+            $secret: '%env(default::PAYMENT_WEBHOOK_SECRET)%'
+
     App\Command\TimeshiftRunnerCommand:
         arguments:
             $archiveDir: '%kernel.project_dir%/var/timeshift'

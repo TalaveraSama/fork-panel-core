@@ -42,6 +42,9 @@ class Invoice
     #[ORM\Column(name: 'paid_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $paidAt = null;
 
+    #[ORM\Column(name: 'payment_ref', type: 'string', length: 190, nullable: true)]
+    private ?string $paymentRef = null;
+
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
@@ -111,6 +114,11 @@ class Invoice
         return $this->paidAt;
     }
 
+    public function paymentRef(): ?string
+    {
+        return $this->paymentRef;
+    }
+
     public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
@@ -123,5 +131,13 @@ class Invoice
         }
         $this->status = 'paid';
         $this->paidAt = new \DateTimeImmutable();
+    }
+
+    public function markPaidWithRef(?string $reference): void
+    {
+        $this->markPaid();
+        if ($reference !== null && $reference !== '') {
+            $this->paymentRef = mb_substr($reference, 0, 190);
+        }
     }
 }
