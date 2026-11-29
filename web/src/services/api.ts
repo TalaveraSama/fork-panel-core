@@ -235,6 +235,8 @@ export interface Invoice {
   plan_id: string | null
   plan_name: string | null
   amount_cents: number
+  tax_cents: number
+  total_cents: number
   status: 'draft' | 'paid' | string
   due_at: string
   paid_at: string | null
@@ -536,6 +538,15 @@ export const api = {
       body: JSON.stringify({ reseller_id: resellerId, plan_id: planId }),
     }),
   payInvoice: (id: string) => request<Invoice>(`/api/v1/invoices/${id}/pay`, { method: 'POST' }),
+  renewInvoice: (id: string) => request<Invoice>(`/api/v1/invoices/${id}/renew`, { method: 'POST' }),
+  invoicePdf: async (id: string): Promise<Blob> => {
+    const token = localStorage.getItem('fpc_token')
+    const response = await fetch(`${API_BASE}/api/v1/invoices/${id}/pdf`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!response.ok) throw new Error('PDF failed')
+    return response.blob()
+  },
   settings: () => request<PanelSettings>('/api/v1/settings'),
   saveSettings: (body: Record<string, unknown>) =>
     request<PanelSettings>('/api/v1/settings', { method: 'PUT', body: JSON.stringify(body) }),

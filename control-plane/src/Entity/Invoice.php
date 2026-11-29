@@ -30,6 +30,9 @@ class Invoice
     #[ORM\Column(name: 'amount_cents', type: 'integer')]
     private int $amountCents;
 
+    #[ORM\Column(name: 'tax_cents', type: 'integer', options: ['default' => 0])]
+    private int $taxCents = 0;
+
     #[ORM\Column(type: 'string', length: 16)]
     private string $status = 'draft';
 
@@ -42,10 +45,10 @@ class Invoice
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(Tenant $tenant, User $reseller, ?Plan $plan, int $amountCents, \DateTimeImmutable $dueAt)
+    public function __construct(Tenant $tenant, User $reseller, ?Plan $plan, int $amountCents, \DateTimeImmutable $dueAt, int $taxCents = 0)
     {
-        if ($amountCents < 0) {
-            throw new \InvalidArgumentException('Amount must be >= 0');
+        if ($amountCents < 0 || $taxCents < 0) {
+            throw new \InvalidArgumentException('Amounts must be >= 0');
         }
 
         $this->id = Uuid::v7();
@@ -53,6 +56,7 @@ class Invoice
         $this->reseller = $reseller;
         $this->plan = $plan;
         $this->amountCents = $amountCents;
+        $this->taxCents = $taxCents;
         $this->dueAt = $dueAt;
         $this->createdAt = new \DateTimeImmutable();
     }
@@ -80,6 +84,16 @@ class Invoice
     public function amountCents(): int
     {
         return $this->amountCents;
+    }
+
+    public function taxCents(): int
+    {
+        return $this->taxCents;
+    }
+
+    public function totalCents(): int
+    {
+        return $this->amountCents + $this->taxCents;
     }
 
     public function status(): string

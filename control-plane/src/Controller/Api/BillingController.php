@@ -9,6 +9,7 @@ use App\Entity\Plan;
 use App\Entity\Tenant;
 use App\Entity\User;
 use App\Entity\WalletTransaction;
+use App\Service\InvoicePdfService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -21,6 +22,7 @@ final class BillingController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
+        private readonly InvoicePdfService $pdf,
     ) {
     }
 
@@ -107,7 +109,8 @@ final class BillingController
             $reseller,
             $plan,
             $plan->priceCents(),
-            new \DateTimeImmutable('+' . $plan->durationDays() . ' days')
+            new \DateTimeImmutable('+' . $plan->durationDays() . ' days'),
+            max(0, (int) (is_array($data) ? ($data['tax_cents'] ?? 0) : 0))
         );
         $this->em->persist($invoice);
         $this->em->flush();
@@ -137,7 +140,7 @@ final class BillingController
         }
 
         try {
-            $invoice->reseller()->debitCredit($invoice->amountCents());
+            $invoice->reseller()->debitCredit($invoice->totalCents());
         } catch (\InvalidArgumentException $exception) {
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
         }
@@ -146,7 +149,7 @@ final class BillingController
         $this->em->persist(new WalletTransaction(
             $tenant,
             $invoice->reseller(),
-            $invoice->amountCents(),
+            $invoice->totalCents(),
             'debit',
             $invoice->reseller()->creditCents(),
             'Invoice ' . $invoice->id()->toRfc4122()
@@ -154,6 +157,62 @@ final class BillingController
         $this->em->flush();
 
         return new JsonResponse($this->presentInvoice($invoice));
+    }
+
+    #[Route('/api/v1/invoices/{id}/renew', name: 'api_invoices_renew', methods: ['POST'])]
+    public function renewInvoice(string $id): JsonResponse
+    {
+        $tenant = $this->tenant();
+        if ($tenant === null || !$this->canManage()) {
+            return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
+        }
+        try {
+            $invoice = $this->em->find(Invoice::class, \Symfony\Component\Uid\Uuid::fromString($id));
+        } catch (\InvalidArgumentException) {
+            $invoice = null;
+        }
+        if (!$invoice instanceof Invoice || !$invoice->tenant()->id()->equals($tenant->id())) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Invoice not found.');
+        }
+        $plan = $invoice->plan();
+        if ($plan === null) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Invoice has no plan to renew.');
+        }
+        $renewal = new Invoice(
+            $tenant,
+            $invoice->reseller(),
+            $plan,
+            $plan->priceCents(),
+            new \DateTimeImmutable('+' . $plan->durationDays() . ' days'),
+            $invoice->taxCents()
+        );
+        $this->em->persist($renewal);
+        $this->em->flush();
+
+        return new JsonResponse($this->presentInvoice($renewal), Response::HTTP_CREATED);
+    }
+
+    #[Route('/api/v1/invoices/{id}/pdf', name: 'api_invoices_pdf', methods: ['GET'])]
+    public function invoicePdf(string $id): Response
+    {
+        $tenant = $this->tenant();
+        if ($tenant === null || !$this->canManage()) {
+            return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
+        }
+        try {
+            $invoice = $this->em->find(Invoice::class, \Symfony\Component\Uid\Uuid::fromString($id));
+        } catch (\InvalidArgumentException) {
+            $invoice = null;
+        }
+        if (!$invoice instanceof Invoice || !$invoice->tenant()->id()->equals($tenant->id())) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Invoice not found.');
+        }
+
+        return new Response($this->pdf->render($invoice), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="invoice-' . $invoice->id()->toRfc4122() . '.pdf"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function findReseller(string $id, Tenant $tenant): ?User
@@ -218,6 +277,8 @@ final class BillingController
             'plan_id' => $invoice->plan()?->id()->toRfc4122(),
             'plan_name' => $invoice->plan()?->name(),
             'amount_cents' => $invoice->amountCents(),
+            'tax_cents' => $invoice->taxCents(),
+            'total_cents' => $invoice->totalCents(),
             'status' => $invoice->status(),
             'due_at' => $invoice->dueAt()->format(\DATE_ATOM),
             'paid_at' => $invoice->paidAt()?->format(\DATE_ATOM),

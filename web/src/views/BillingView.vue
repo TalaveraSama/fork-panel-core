@@ -56,6 +56,20 @@ async function pay(invoice: Invoice): Promise<void> {
   }
 }
 
+async function renew(invoice: Invoice): Promise<void> {
+  await api.renewInvoice(invoice.id)
+  await load()
+}
+
+async function pdf(invoice: Invoice): Promise<void> {
+  const blob = await api.invoicePdf(invoice.id)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = `invoice-${invoice.id}.pdf`
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
 onMounted(load)
 </script>
 
@@ -119,11 +133,16 @@ onMounted(load)
           <tr v-for="invoice in invoices" :key="invoice.id">
             <td>{{ invoice.reseller_email }}</td>
             <td>{{ invoice.plan_name || '—' }}</td>
-            <td>{{ money(invoice.amount_cents) }}</td>
+            <td>
+              {{ money(invoice.total_cents ?? invoice.amount_cents) }}
+              <small v-if="invoice.tax_cents" class="muted">(tax {{ money(invoice.tax_cents) }})</small>
+            </td>
             <td><span :class="['badge', invoice.status === 'paid' ? 'active' : 'disabled']">{{ invoice.status }}</span></td>
             <td>{{ new Date(invoice.due_at).toLocaleDateString() }}</td>
             <td class="actions">
               <button v-if="invoice.status !== 'paid'" class="link-button" @click="pay(invoice)">Pay</button>
+              <button class="link-button" @click="renew(invoice)">Renew</button>
+              <button class="link-button" @click="pdf(invoice)">PDF</button>
             </td>
           </tr>
           <tr v-if="!loading && invoices.length === 0"><td colspan="6" class="muted">No invoices yet.</td></tr>
