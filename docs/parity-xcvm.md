@@ -34,7 +34,7 @@ Estados:
 | Tickets | Soporte con mensajes y estados | Parcial | Hilos, estados, adjuntos, asignación y notificaciones in-app; faltan email/push |
 | Auditoría | Log de acciones admin | Parcial | Mutaciones con actor/IP/estado, UI, exportación CSV y retención; faltan eventos de login |
 | Catálogo | Streams live/movie/series | Completo | — |
-| Catálogo | Categorías y orden | Parcial | Falta CRUD de categorías y orden estable |
+| Catálogo | Categorías y orden | Completo | CRUD por tenant/kind, reorder estable y asignación a streams |
 | Catálogo | Bouquets ordenados | Completo | — |
 | Catálogo | Providers/fuentes y salud por origen | Parcial | CRUD M3U/Xtream/XMLTV y check manual; faltan reintentos, importación y métricas |
 | EPG | Import/export XMLTV, canales, programas | Completo | Falta importador incremental y mapeo automático |

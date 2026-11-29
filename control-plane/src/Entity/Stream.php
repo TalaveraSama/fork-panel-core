@@ -59,6 +59,13 @@ class Stream
     #[ORM\Column(name: 'transcode_profile', type: 'text', nullable: true)]
     private ?string $transcodeProfile = null;
 
+    #[ORM\ManyToOne(targetEntity: Category::class)]
+    #[ORM\JoinColumn(name: 'category_id', nullable: true, onDelete: 'SET NULL')]
+    private ?Category $category = null;
+
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    private int $position = 0;
+
     public function __construct(Tenant $tenant, string $name, string $kind, string $sourceUrl)
     {
         if (!in_array($kind, self::KINDS, true)) {
@@ -190,6 +197,31 @@ class Stream
     public function setTranscodeProfile(?string $profile): void
     {
         $this->transcodeProfile = $profile;
+        $this->touch();
+    }
+
+    public function category(): ?Category
+    {
+        return $this->category;
+    }
+
+    public function setCategory(?Category $category): void
+    {
+        if ($category !== null && $category->kind() !== $this->kind) {
+            throw new \InvalidArgumentException('Category kind must match the stream kind.');
+        }
+        $this->category = $category;
+        $this->touch();
+    }
+
+    public function position(): int
+    {
+        return $this->position;
+    }
+
+    public function setPosition(int $position): void
+    {
+        $this->position = max(0, $position);
         $this->touch();
     }
 

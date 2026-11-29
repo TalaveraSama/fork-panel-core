@@ -61,6 +61,15 @@ export interface TicketMessage {
   created_at: string
 }
 
+export interface Category {
+  id: string
+  name: string
+  kind: string
+  position: number
+  enabled: boolean
+  created_at: string
+}
+
 export interface Provider {
   id: string
   name: string
@@ -605,6 +614,14 @@ export const api = {
   cancelRecording: (id: string) =>
     request<Recording>(`/api/v1/recordings/${id}/cancel`, { method: 'POST' }),
   providers: () => request<{ data: Provider[] }>('/api/v1/providers'),
+  categories: () => request<{ data: Category[] }>('/api/v1/categories'),
+  createCategory: (body: Record<string, unknown>) =>
+    request<Category>('/api/v1/categories', { method: 'POST', body: JSON.stringify(body) }),
+  updateCategory: (id: string, body: Record<string, unknown>) =>
+    request<Category>(`/api/v1/categories/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteCategory: (id: string) => request<void>(`/api/v1/categories/${id}`, { method: 'DELETE' }),
+  reorderCategories: (ids: string[]) =>
+    request<{ updated: number }>('/api/v1/categories/reorder', { method: 'POST', body: JSON.stringify({ ids }) }),
   createProvider: (body: Record<string, unknown>) =>
     request<Provider>('/api/v1/providers', { method: 'POST', body: JSON.stringify(body) }),
   deleteProvider: (id: string) => request<void>(`/api/v1/providers/${id}`, { method: 'DELETE' }),

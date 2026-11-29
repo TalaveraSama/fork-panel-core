@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Entity\Category;
 use App\Entity\Stream;
 use App\Entity\Tenant;
 use App\Entity\User;
@@ -76,6 +77,11 @@ final class StreamController
         );
         if (isset($data['transcode_profile'])) {
             $stream->setTranscodeProfile($data['transcode_profile']);
+        }
+        try {
+            $this->applyPlacement($stream, $data, $tenant);
+        } catch (\InvalidArgumentException $exception) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
         }
         $this->em->persist($stream);
         $this->em->flush();
@@ -154,6 +160,7 @@ final class StreamController
             if (isset($data['transcode_profile'])) {
                 $stream->setTranscodeProfile($data['transcode_profile']);
             }
+            $this->applyPlacement($stream, $data, $stream->tenant());
             if (array_key_exists('description', $data) || array_key_exists('cover_url', $data)
                 || array_key_exists('year', $data) || array_key_exists('duration', $data)) {
                 $stream->setMetadata(
@@ -225,6 +232,9 @@ final class StreamController
             'year' => $stream->year(),
             'duration' => $stream->duration(),
             'transcode_profile' => $stream->transcodeProfile(),
+            'category_id' => $stream->category()?->id()->toRfc4122(),
+            'category' => $stream->category()?->name(),
+            'position' => $stream->position(),
             'enabled' => $stream->enabled(),
             'created_at' => $stream->createdAt()->format(\DATE_ATOM),
         ];
@@ -233,6 +243,27 @@ final class StreamController
     private function json(Request $request): mixed
     {
         return json_decode($request->getContent(), true);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function applyPlacement(Stream $stream, array $data, \App\Entity\Tenant $tenant): void
+    {
+        if (array_key_exists('category_id', $data)) {
+            if ($data['category_id'] === null || $data['category_id'] === '') {
+                $stream->setCategory(null);
+            } else {
+                $category = $this->em->find(Category::class, \Symfony\Component\Uid\Uuid::fromString((string) $data['category_id']));
+                if (!$category instanceof Category || !$category->tenant()->id()->equals($tenant->id())) {
+                    throw new \InvalidArgumentException('Category not found.');
+                }
+                $stream->setCategory($category);
+            }
+        }
+        if (isset($data['position'])) {
+            $stream->setPosition((int) $data['position']);
+        }
     }
 
     private function problem(int $status, string $detail): JsonResponse

@@ -36,6 +36,7 @@ const pageTitle = computed(() => {
     system: 'System',
     recordings: 'Recordings',
     providers: 'Providers',
+    categories: 'Categories',
     lines: 'Lines',
     streams: 'Streams',
     movies: 'Movies',
@@ -164,6 +165,11 @@ function logout(): void {
             <li class="nav-item">
               <router-link to="/providers" class="nav-link" :class="{ active: isActive('/providers') }">
                 <i class="nav-icon fas fa-plug"></i><p>Providers</p>
+              </router-link>
+            </li>
+            <li class="nav-item">
+              <router-link to="/categories" class="nav-link" :class="{ active: isActive('/categories') }">
+                <i class="nav-icon fas fa-layer-group"></i><p>Categories</p>
               </router-link>
             </li>
             <li class="nav-item">
