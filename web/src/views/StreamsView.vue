@@ -13,6 +13,7 @@ const total = ref(0)
 const perPage = 15
 const editing = ref<Stream | null>(null)
 const selected = ref<string[]>([])
+const thumbs = ref<Record<string, string>>({})
 const allSelected = computed(() => streams.value.length > 0 && streams.value.every((stream) => selected.value.includes(stream.id)))
 const editForm = reactive({
   name: '',
@@ -81,6 +82,13 @@ async function bulk(action: 'enable' | 'disable'): Promise<void> {
   await api.bulkStreams(selected.value, action)
   selected.value = []
   await load()
+}
+
+async function generateThumb(stream: Stream): Promise<void> {
+  await api.generateThumbnail(stream.id)
+  const blob = await api.thumbnailBlob(stream.id)
+  if (thumbs.value[stream.id]) URL.revokeObjectURL(thumbs.value[stream.id])
+  thumbs.value = { ...thumbs.value, [stream.id]: URL.createObjectURL(blob) }
 }
 
 async function remove(stream: Stream): Promise<void> {
@@ -179,7 +187,10 @@ onMounted(load)
         <tbody>
           <tr v-for="stream in streams" :key="stream.id">
             <td><input type="checkbox" :checked="selected.includes(stream.id)" @change="toggleSelect(stream.id)" /></td>
-            <td><strong>{{ stream.name }}</strong></td>
+            <td>
+              <img v-if="thumbs[stream.id]" :src="thumbs[stream.id]" alt="" style="max-width: 96px; border-radius: 6px; display: block" />
+              <strong>{{ stream.name }}</strong>
+            </td>
             <td><span class="pill">{{ stream.kind }}</span></td>
             <td><span class="badge">{{ profileName(stream) }}</span></td>
             <td>
@@ -190,6 +201,7 @@ onMounted(load)
             <td class="actions">
               <router-link :to="`/streams/${stream.id}/player`" class="link-button">Play</router-link>
               <button class="link-button" @click="openEdit(stream)">Edit</button>
+              <button class="link-button" @click="generateThumb(stream)">Thumb</button>
               <button class="link-button" @click="toggle(stream)">{{ stream.enabled ? 'Disable' : 'Enable' }}</button>
               <button class="link-button danger" @click="remove(stream)">Delete</button>
             </td>

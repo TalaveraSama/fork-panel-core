@@ -76,6 +76,10 @@ services:
         arguments:
             $recordingsDir: '%kernel.project_dir%/var/recordings'
 
+    App\Service\ThumbnailService:
+        arguments:
+            $thumbnailsDir: '%kernel.project_dir%/var/thumbnails'
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'

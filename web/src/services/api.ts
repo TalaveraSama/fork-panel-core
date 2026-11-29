@@ -403,6 +403,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ ids, action }),
     }),
+  generateThumbnail: (id: string) =>
+    request<{ size: number; url: string }>(`/api/v1/streams/${id}/thumbnail`, { method: 'POST' }),
+  thumbnailBlob: async (id: string): Promise<Blob> => {
+    const token = localStorage.getItem('fpc_token')
+    const response = await fetch(`${API_BASE}/api/v1/streams/${id}/thumbnail`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!response.ok) throw new Error('Thumbnail not available')
+    return response.blob()
+  },
   grant: (streamId: string, lineId: string) =>
     request<{ url: string; expires_at: string; session_id: string }>(`/api/v1/streams/${streamId}/grants`, {
       method: 'POST',
