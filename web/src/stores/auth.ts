@@ -9,10 +9,10 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => token.value !== '')
 
-  async function login(email: string, password: string): Promise<void> {
+  async function login(email: string, password: string, code = ''): Promise<void> {
     loading.value = true
     try {
-      const response = await api.login(email, password)
+      const response = await api.login(email, password, code)
       token.value = response.access_token
       localStorage.setItem('fpc_token', response.access_token)
       user.value = await api.me()

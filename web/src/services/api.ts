@@ -318,12 +318,18 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
 }
 
 export const api = {
-  login: (email: string, password: string) =>
+  login: (email: string, password: string, code = '') =>
     request<{ access_token: string; expires_in: number; token_type: string }>('/api/v1/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify(code ? { email, password, code } : { email, password }),
     }),
   me: () => request<User>('/api/v1/auth/me'),
+  twoFactorStatus: () => request<{ enabled: boolean }>('/api/v1/auth/2fa'),
+  twoFactorSetup: () => request<{ secret: string; otpauth_uri: string }>('/api/v1/auth/2fa/setup', { method: 'POST' }),
+  twoFactorConfirm: (code: string) =>
+    request<{ enabled: boolean }>('/api/v1/auth/2fa/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
+  twoFactorDisable: (code: string) =>
+    request<{ enabled: boolean }>('/api/v1/auth/2fa/disable', { method: 'POST', body: JSON.stringify({ code }) }),
   lines: (page = 1, perPage = 100) =>
     request<{ data: Line[]; meta: { page: number; per_page: number; total: number } }>(
       `/api/v1/lines?page=${page}&per_page=${perPage}`,

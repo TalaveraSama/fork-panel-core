@@ -9,12 +9,13 @@ const router = useRouter()
 
 const email = ref('')
 const password = ref('')
+const code = ref('')
 const error = ref('')
 
 async function submit(): Promise<void> {
   error.value = ''
   try {
-    await auth.login(email.value, password.value)
+    await auth.login(email.value, password.value, code.value)
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
     await router.push(redirect)
   } catch (exception) {
@@ -44,6 +45,10 @@ async function submit(): Promise<void> {
         <label>
           Password
           <input v-model="password" type="password" autocomplete="current-password" required />
+        </label>
+        <label>
+          2FA code <small class="muted">(if enabled)</small>
+          <input v-model="code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" />
         </label>
         <p v-if="error" class="error">{{ error }}</p>
         <button type="submit" class="primary" :disabled="auth.loading">

@@ -23,6 +23,7 @@ import ServersView from './views/ServersView.vue'
 import TicketsView from './views/TicketsView.vue'
 import AuditView from './views/AuditView.vue'
 import BlocklistView from './views/BlocklistView.vue'
+import SecurityView from './views/SecurityView.vue'
 import PlayerView from './views/PlayerView.vue'
 
 export const pinia = createPinia()
@@ -37,6 +38,7 @@ export const router = createRouter({
     { path: '/tickets', name: 'tickets', component: TicketsView },
     { path: '/audit', name: 'audit', component: AuditView },
     { path: '/blocklist', name: 'blocklist', component: BlocklistView },
+    { path: '/security', name: 'security', component: SecurityView },
     { path: '/lines', name: 'lines', component: LinesView },
     { path: '/streams', name: 'streams', component: StreamsView },
     { path: '/movies', name: 'movies', component: MoviesView },
