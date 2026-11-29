@@ -30,6 +30,7 @@ type Server struct {
 	mux         *http.ServeMux
 	offlineFile string
 	started     time.Time
+	heartbeats  *sessionHeartbeat
 }
 
 func New(signer *token.Signer, mediaCache *cache.Cache) *Server {
@@ -49,6 +50,11 @@ func New(signer *token.Signer, mediaCache *cache.Cache) *Server {
 // placeholder keeps the session alive until the supervisor restarts ffmpeg.
 func (s *Server) SetOfflineFile(path string) {
 	s.offlineFile = path
+}
+
+// SetControlPlane enables session heartbeats against the control plane.
+func (s *Server) SetControlPlane(baseURL string) {
+	s.heartbeats = newSessionHeartbeat(baseURL)
 }
 
 func (s *Server) Handler() http.Handler {
@@ -104,6 +110,7 @@ func (s *Server) segment(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, status, "invalid_grant", "The stream grant is invalid or expired.")
 		return
 	}
+	s.heartbeats.touch(claims.SessionID)
 
 	path, size, hit, err := s.cache.Get(r.Context(), claims.URL)
 	if err != nil {

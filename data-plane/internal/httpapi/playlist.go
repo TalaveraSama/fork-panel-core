@@ -24,6 +24,7 @@ func (s *Server) playlist(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusUnauthorized, "invalid_grant", "The stream grant is invalid or expired.")
 		return
 	}
+	s.heartbeats.touch(claims.SessionID)
 	if claims.Scope != "playlist" {
 		s.metrics.Errors.Add(1)
 		writeProblem(w, http.StatusForbidden, "invalid_scope", "This grant is not a playlist grant.")

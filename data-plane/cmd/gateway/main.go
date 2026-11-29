@@ -56,6 +56,10 @@ func main() {
 	}
 
 	gateway := httpapi.New(signer, mediaCache)
+	if controlPlane := os.Getenv("CONTROL_PLANE_URL"); controlPlane != "" {
+		gateway.SetControlPlane(controlPlane)
+		logger.Info("session heartbeats enabled", "control_plane", controlPlane)
+	}
 	if offlineFile := os.Getenv("GATEWAY_OFFLINE_FILE"); offlineFile != "" {
 		gateway.SetOfflineFile(offlineFile)
 		logger.Info("offline fallback enabled", "file", offlineFile)
