@@ -45,7 +45,7 @@ Estados:
 | Motor | Cola VOD y MP4 fast-start | Completo | — |
 | Motor | Ingesta RTMP | Completo | nginx-rtmp por stream key, autorización on_publish y HLS; verificado con testsrc |
 | Motor | Miniaturas de streams | Completo | Generación ffmpeg, JPEG 320 px, API autenticada y vista previa en UI |
-| Motor | Subtítulos | Faltante | Ingesta, almacenamiento y entrega HLS |
+| Motor | Subtítulos | Parcial | VTT sidecar por stream y pista en el player; falta muxing/entrega HLS |
 | Entrega | Gateway HLS, caché, Range, SSRF | Completo | — |
 | Entrega | Fanout multi-cliente | Faltante | Un proceso por canal, clientes adheridos, métricas |
 | Entrega | Balanceo HTTP propio (sticky/least-active) | Completo | Ver `loadbalancer/` |

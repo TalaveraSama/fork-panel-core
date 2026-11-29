@@ -24,6 +24,8 @@ const editForm = reactive({
   enabled: true,
   timeshift_enabled: false,
   timeshift_hours: 2,
+  subtitle_url: '',
+  subtitle_language: 'es',
 })
 const form = reactive({
   name: '',
@@ -117,6 +119,8 @@ function openEdit(stream: Stream): void {
   editForm.enabled = stream.enabled
   editForm.timeshift_enabled = stream.timeshift_enabled ?? false
   editForm.timeshift_hours = stream.timeshift_hours ?? 2
+  editForm.subtitle_url = stream.subtitle_url ?? ''
+  editForm.subtitle_language = stream.subtitle_language ?? 'es'
 }
 
 async function timeshift(stream: Stream): Promise<void> {
@@ -291,6 +295,14 @@ onMounted(load)
           <label>
             Timeshift hours
             <input v-model.number="editForm.timeshift_hours" type="number" min="1" max="24" />
+          </label>
+          <label class="span-2">
+            Subtitle URL
+            <input v-model="editForm.subtitle_url" type="url" placeholder="https://origin.example.com/subs.vtt" />
+          </label>
+          <label>
+            Subtitle language
+            <input v-model="editForm.subtitle_language" maxlength="8" />
           </label>
           <label class="span-2">
             Source URL

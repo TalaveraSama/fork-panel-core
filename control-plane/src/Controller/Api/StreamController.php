@@ -83,6 +83,12 @@ final class StreamController
             if (array_key_exists('timeshift_enabled', $data) || array_key_exists('timeshift_hours', $data)) {
                 $stream->setTimeshift((bool) ($data['timeshift_enabled'] ?? false), (int) ($data['timeshift_hours'] ?? 2));
             }
+            if (array_key_exists('subtitle_url', $data)) {
+                $stream->setSubtitle(
+                    $data['subtitle_url'] !== null ? (string) $data['subtitle_url'] : null,
+                    (string) ($data['subtitle_language'] ?? 'es')
+                );
+            }
         } catch (\InvalidArgumentException $exception) {
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
         }
@@ -170,6 +176,12 @@ final class StreamController
                     (int) ($data['timeshift_hours'] ?? $stream->timeshiftHours())
                 );
             }
+            if (array_key_exists('subtitle_url', $data)) {
+                $stream->setSubtitle(
+                    $data['subtitle_url'] !== null ? (string) $data['subtitle_url'] : null,
+                    (string) ($data['subtitle_language'] ?? $stream->subtitleLanguage())
+                );
+            }
             if (array_key_exists('description', $data) || array_key_exists('cover_url', $data)
                 || array_key_exists('year', $data) || array_key_exists('duration', $data)) {
                 $stream->setMetadata(
@@ -246,6 +258,8 @@ final class StreamController
             'position' => $stream->position(),
             'timeshift_enabled' => $stream->timeshiftEnabled(),
             'timeshift_hours' => $stream->timeshiftHours(),
+            'subtitle_url' => $stream->subtitleUrl(),
+            'subtitle_language' => $stream->subtitleLanguage(),
             'enabled' => $stream->enabled(),
             'created_at' => $stream->createdAt()->format(\DATE_ATOM),
         ];

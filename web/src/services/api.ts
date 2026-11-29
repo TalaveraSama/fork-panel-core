@@ -36,6 +36,8 @@ export interface Stream {
   position?: number
   timeshift_enabled?: boolean
   timeshift_hours?: number
+  subtitle_url?: string | null
+  subtitle_language?: string
   enabled: boolean
   created_at: string
 }
@@ -435,6 +437,14 @@ export const api = {
     request<{ url: string; hours: number; expires_at: string }>(`/api/v1/streams/${id}/timeshift-grant`, { method: 'POST' }),
   ingestInfo: (id: string) =>
     request<{ key: string; rtmp_url: string; hls_url: string }>(`/api/v1/streams/${id}/ingest`),
+  subtitleBlob: async (id: string): Promise<Blob> => {
+    const token = localStorage.getItem('fpc_token')
+    const response = await fetch(`${API_BASE}/api/v1/streams/${id}/subtitles.vtt`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!response.ok) throw new Error('Subtitles not available')
+    return response.blob()
+  },
   thumbnailBlob: async (id: string): Promise<Blob> => {
     const token = localStorage.getItem('fpc_token')
     const response = await fetch(`${API_BASE}/api/v1/streams/${id}/thumbnail`, {

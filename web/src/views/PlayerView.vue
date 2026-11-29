@@ -10,6 +10,8 @@ const video = ref<HTMLVideoElement | null>(null)
 const loading = ref(true)
 const playing = ref(false)
 const error = ref('')
+const subtitleUrl = ref('')
+const subtitleLanguage = ref('es')
 let hls: Hls | null = null
 
 async function load(): Promise<void> {
@@ -41,6 +43,17 @@ async function play(): Promise<void> {
     await nextTick()
     const element = video.value
     if (!element) return
+
+    if (stream.value.subtitle_url) {
+      try {
+        const blob = await api.subtitleBlob(stream.value.id)
+        if (subtitleUrl.value) URL.revokeObjectURL(subtitleUrl.value)
+        subtitleUrl.value = URL.createObjectURL(blob)
+        subtitleLanguage.value = stream.value.subtitle_language ?? 'es'
+      } catch {
+        subtitleUrl.value = ''
+      }
+    }
 
     if (grant.url.includes('/v1/playlists/') && Hls.isSupported()) {
       hls = new Hls({ lowLatencyMode: false })
@@ -76,6 +89,10 @@ function destroy(): void {
     hls.destroy()
     hls = null
   }
+  if (subtitleUrl.value) {
+    URL.revokeObjectURL(subtitleUrl.value)
+    subtitleUrl.value = ''
+  }
   if (video.value) {
     video.value.removeAttribute('src')
     video.value.load()
@@ -106,7 +123,9 @@ onBeforeUnmount(destroy)
       </div>
 
       <div class="player">
-        <video ref="video" controls playsinline @playing="error = ''" />
+        <video ref="video" controls playsinline @playing="error = ''">
+          <track v-if="subtitleUrl" :src="subtitleUrl" kind="subtitles" :srclang="subtitleLanguage" label="Subtitles" default />
+        </video>
       </div>
     </div>
   </section>

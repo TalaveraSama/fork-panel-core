@@ -75,6 +75,12 @@ class Stream
     #[ORM\Column(name: 'ingest_key', type: 'string', length: 64, nullable: true, unique: true)]
     private ?string $ingestKey = null;
 
+    #[ORM\Column(name: 'subtitle_url', type: 'text', nullable: true)]
+    private ?string $subtitleUrl = null;
+
+    #[ORM\Column(name: 'subtitle_language', type: 'string', length: 8, options: ['default' => 'es'])]
+    private string $subtitleLanguage = 'es';
+
     public function __construct(Tenant $tenant, string $name, string $kind, string $sourceUrl)
     {
         if (!in_array($kind, self::KINDS, true)) {
@@ -267,6 +273,29 @@ class Stream
         }
 
         return $this->ingestKey;
+    }
+
+    public function subtitleUrl(): ?string
+    {
+        return $this->subtitleUrl;
+    }
+
+    public function subtitleLanguage(): string
+    {
+        return $this->subtitleLanguage;
+    }
+
+    public function setSubtitle(?string $url, string $language = 'es'): void
+    {
+        if ($url !== null && $url !== '' && !self::isHttpUrl($url)) {
+            throw new \InvalidArgumentException('Subtitle URL must be http(s).');
+        }
+        if (!preg_match('/^[A-Za-z]{2,8}$/', $language)) {
+            throw new \InvalidArgumentException('Subtitle language must be an ISO code.');
+        }
+        $this->subtitleUrl = $url !== '' ? $url : null;
+        $this->subtitleLanguage = $language;
+        $this->touch();
     }
 
     public function disable(): void
