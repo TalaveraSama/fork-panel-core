@@ -60,7 +60,7 @@ Estados:
 | Operación | Updates y rollback del panel | Faltante | Canal de release, checksum y rollback |
 | Operación | Métricas Prometheus y alertas | Parcial | `/v1/stats`; falta exporter y reglas |
 | Seguridad | 2FA, rate limit login, bloqueo por fuerza bruta | Parcial | Rate limit nginx; falta 2FA y bloqueo |
-| Seguridad | Blocklist IP/ASN/UA | Parcial | Blocklist global IP/CIDR y UA con API; faltan ASN y UI |
+| Seguridad | Blocklist IP/ASN/UA | Parcial | Blocklist global IP/CIDR y UA con API y UI; faltan ASN y país |
 | Escala | HA multi-nodo y GeoDNS | Bloqueado | Requiere ≥2 servidores y DNS |
 | Calidad | Carga 500 sesiones / 1 Gbps | Bloqueado | Requiere hardware de prueba |
 

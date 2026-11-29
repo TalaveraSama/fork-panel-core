@@ -66,6 +66,15 @@ export interface AuditEntry {
   created_at: string
 }
 
+export interface BlockRule {
+  id: string
+  type: 'ip' | 'ua' | string
+  value: string
+  reason: string | null
+  enabled: boolean
+  created_at: string
+}
+
 export interface Server {
   id: string
   name: string
@@ -473,4 +482,10 @@ export const api = {
   updateTicket: (id: string, body: Record<string, unknown>) =>
     request<Ticket>(`/api/v1/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   audit: (limit = 100) => request<{ data: AuditEntry[] }>(`/api/v1/audit?limit=${limit}`),
+  blockRules: () => request<{ data: BlockRule[] }>('/api/v1/block-rules'),
+  createBlockRule: (body: Record<string, unknown>) =>
+    request<BlockRule>('/api/v1/block-rules', { method: 'POST', body: JSON.stringify(body) }),
+  updateBlockRule: (id: string, body: Record<string, unknown>) =>
+    request<BlockRule>(`/api/v1/block-rules/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteBlockRule: (id: string) => request<void>(`/api/v1/block-rules/${id}`, { method: 'DELETE' }),
 }
