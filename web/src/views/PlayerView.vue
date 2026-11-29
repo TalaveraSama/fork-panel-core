@@ -40,47 +40,82 @@ async function play(): Promise<void> {
     const grant = episodeId
       ? await api.testEpisodeGrant(episodeId)
       : await api.testGrant(stream.value.id)
-    await nextTick()
-    const element = video.value
-    if (!element) return
-
-    if (stream.value.subtitle_url) {
-      try {
-        const blob = await api.subtitleBlob(stream.value.id)
-        if (subtitleUrl.value) URL.revokeObjectURL(subtitleUrl.value)
-        subtitleUrl.value = URL.createObjectURL(blob)
-        subtitleLanguage.value = stream.value.subtitle_language ?? 'es'
-      } catch {
-        subtitleUrl.value = ''
-      }
-    }
-
-    if (grant.url.includes('/v1/playlists/') && Hls.isSupported()) {
-      hls = new Hls({ lowLatencyMode: false })
-      hls.loadSource(grant.url)
-      hls.attachMedia(element)
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        error.value = ''
-        element.play().catch(() => {})
-        playing.value = true
-      })
-      hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (!data.fatal) return
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          hls?.startLoad()
-        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-          hls?.recoverMediaError()
-        } else {
-          error.value = `HLS error: ${data.type}/${data.details}`
-        }
-      })
-    } else {
-      element.src = grant.url
-      element.play().catch(() => {})
-      playing.value = true
-    }
+    await startPlayback(grant.url)
   } catch (exception) {
     error.value = exception instanceof Error ? exception.message : 'Playback failed'
+  }
+}
+
+async function playTimeshift(minutes: number): Promise<void> {
+  if (!stream.value) return
+  error.value = ''
+  destroy()
+  try {
+    const grant = await api.timeshiftGrant(stream.value.id)
+    const separator = grant.url.includes('?') ? '&' : '?'
+    await startPlayback(`${grant.url}${separator}start=0&duration=${minutes * 60}`)
+  } catch (exception) {
+    error.value = exception instanceof Error ? exception.message : 'Timeshift unavailable'
+  }
+}
+
+async function startPlayback(url: string): Promise<void> {
+  await nextTick()
+  const element = video.value
+  if (!element) return
+
+  if (stream.value?.subtitle_url) {
+    try {
+      const blob = await api.subtitleBlob(stream.value.id)
+      if (subtitleUrl.value) URL.revokeObjectURL(subtitleUrl.value)
+      subtitleUrl.value = URL.createObjectURL(blob)
+      subtitleLanguage.value = stream.value.subtitle_language ?? 'es'
+    } catch {
+      subtitleUrl.value = ''
+    }
+  }
+
+  if (url.includes('/api/v1/timeshift/') && Hls.isSupported()) {
+    hls = new Hls({ lowLatencyMode: false })
+    hls.loadSource(url)
+    hls.attachMedia(element)
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      element.play().catch(() => {})
+      playing.value = true
+    })
+    hls.on(Hls.Events.ERROR, (_event, data) => {
+      if (!data.fatal) return
+      if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+        hls?.startLoad()
+      } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+        hls?.recoverMediaError()
+      } else {
+        error.value = `HLS error: ${data.type}/${data.details}`
+      }
+    })
+  } else if (url.includes('/v1/playlists/') && Hls.isSupported()) {
+    hls = new Hls({ lowLatencyMode: false })
+    hls.loadSource(url)
+    hls.attachMedia(element)
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      error.value = ''
+      element.play().catch(() => {})
+      playing.value = true
+    })
+    hls.on(Hls.Events.ERROR, (_event, data) => {
+      if (!data.fatal) return
+      if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+        hls?.startLoad()
+      } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+        hls?.recoverMediaError()
+      } else {
+        error.value = `HLS error: ${data.type}/${data.details}`
+      }
+    })
+  } else {
+    element.src = url
+    element.play().catch(() => {})
+    playing.value = true
   }
 }
 
@@ -119,6 +154,8 @@ onBeforeUnmount(destroy)
 
       <div class="player-controls">
         <button class="primary" :disabled="loading" @click="play">Play</button>
+        <button v-if="stream?.timeshift_enabled" class="secondary" @click="playTimeshift(10)">Timeshift 10m</button>
+        <button v-if="stream?.timeshift_enabled" class="secondary" @click="playTimeshift(60)">Timeshift 60m</button>
         <button class="secondary" :disabled="!playing" @click="destroy">Stop</button>
       </div>
 
