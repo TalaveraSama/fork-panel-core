@@ -36,6 +36,9 @@ class Line
     #[ORM\Column(name: 'max_connections', type: 'smallint')]
     private int $maxConnections;
 
+    #[ORM\Column(name: 'connection_policy', type: 'string', length: 16)]
+    private string $connectionPolicy = 'reject';
+
     #[ORM\Column(name: 'allowed_ips', type: 'text', nullable: true)]
     private ?string $allowedIps = null;
 
@@ -94,6 +97,19 @@ class Line
     public function maxConnections(): int
     {
         return $this->maxConnections;
+    }
+
+    public function connectionPolicy(): string
+    {
+        return $this->connectionPolicy;
+    }
+
+    public function setConnectionPolicy(string $policy): void
+    {
+        if (!in_array($policy, ['reject', 'rotate'], true)) {
+            throw new \InvalidArgumentException('connection_policy must be reject or rotate.');
+        }
+        $this->connectionPolicy = $policy;
     }
 
     /**

@@ -28,13 +28,13 @@ final class LineSessionService
     }
 
     /**
-     * @return string|null the session id, or null when the line is full
+     * @return array{id:string,rotated:bool}|null null when the line is full and policy is reject
      */
-    public function admit(Line $line, ?Stream $stream, ?string $ip): ?string
+    public function admit(Line $line, ?Stream $stream, ?string $ip): ?array
     {
         $ttl = $this->ttl;
 
-        return $this->em->wrapInTransaction(function () use ($line, $stream, $ip, $ttl): ?string {
+        return $this->em->wrapInTransaction(function () use ($line, $stream, $ip, $ttl): ?array {
             $this->em->lock($line, LockMode::PESSIMISTIC_WRITE);
 
             $now = new \DateTimeImmutable();
@@ -48,8 +48,20 @@ final class LineSessionService
                 'SELECT COUNT(s.id) FROM App\\Entity\\LineSession s WHERE s.lineId = :lineId AND s.expiresAt >= :now'
             )->setParameter('lineId', $lineId)->setParameter('now', $now)->getSingleScalarResult();
 
+            $rotated = false;
             if ($active >= $line->maxConnections()) {
-                return null;
+                if ($line->connectionPolicy() !== 'rotate') {
+                    return null;
+                }
+                $oldest = $this->em->createQuery(
+                    'SELECT s FROM App\\Entity\\LineSession s WHERE s.lineId = :lineId AND s.expiresAt >= :now ORDER BY s.createdAt ASC'
+                )->setParameter('lineId', $lineId)->setParameter('now', $now)
+                    ->setMaxResults(1)
+                    ->getOneOrNullResult();
+                if ($oldest instanceof LineSession) {
+                    $this->em->remove($oldest);
+                    $rotated = true;
+                }
             }
 
             $sessionId = Uuid::v7()->toRfc4122();
@@ -63,7 +75,7 @@ final class LineSessionService
             $this->em->persist($session);
             $this->em->flush();
 
-            return $sessionId;
+            return ['id' => $sessionId, 'rotated' => $rotated];
         });
     }
 

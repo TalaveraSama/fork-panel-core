@@ -93,12 +93,15 @@ final class StreamGrantController
             return $this->problem(Response::HTTP_FORBIDDEN, 'This user-agent is not allowed for the line.');
         }
 
-        $sessionId = $this->sessions->admit($line, $stream, $request->getClientIp());
-        if ($sessionId === null) {
+        $admission = $this->sessions->admit($line, $stream, $request->getClientIp());
+        if ($admission === null) {
             return $this->problem(Response::HTTP_TOO_MANY_REQUESTS, 'Maximum connections reached for this line.');
         }
 
-        return new JsonResponse($this->grants->issue($stream, $line, $sessionId), Response::HTTP_CREATED);
+        $payload = $this->grants->issue($stream, $line, $admission['id']);
+        $payload['rotated'] = $admission['rotated'];
+
+        return new JsonResponse($payload, Response::HTTP_CREATED);
     }
 
     private function findStream(string $id, User $user): ?Stream

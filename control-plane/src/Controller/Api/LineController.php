@@ -88,6 +88,9 @@ final class LineController
             if (array_key_exists('allowed_user_agents', $data)) {
                 $line->setAllowedUserAgents(is_array($data['allowed_user_agents']) || is_string($data['allowed_user_agents']) ? $data['allowed_user_agents'] : null);
             }
+            if (isset($data['connection_policy'])) {
+                $line->setConnectionPolicy((string) $data['connection_policy']);
+            }
         } catch (\InvalidArgumentException $exception) {
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
         }
@@ -173,6 +176,13 @@ final class LineController
         if (array_key_exists('allowed_user_agents', $data)) {
             try {
                 $line->setAllowedUserAgents(is_array($data['allowed_user_agents']) || is_string($data['allowed_user_agents']) ? $data['allowed_user_agents'] : null);
+            } catch (\InvalidArgumentException $exception) {
+                return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
+            }
+        }
+        if (isset($data['connection_policy'])) {
+            try {
+                $line->setConnectionPolicy((string) $data['connection_policy']);
             } catch (\InvalidArgumentException $exception) {
                 return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
             }
@@ -322,6 +332,7 @@ final class LineController
             'username' => $line->username(),
             'access_token' => $line->accessToken(),
             'max_connections' => $line->maxConnections(),
+            'connection_policy' => $line->connectionPolicy(),
             'allowed_ips' => $line->allowedIps(),
             'allowed_user_agents' => $line->allowedUserAgents(),
             'expires_at' => $line->expiresAt()?->format(\DATE_ATOM),
