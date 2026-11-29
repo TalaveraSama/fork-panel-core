@@ -25,6 +25,22 @@ function statusClass(status: number): string {
   return 'pill ok'
 }
 
+async function exportCsv(): Promise<void> {
+  const blob = await api.auditExport()
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = 'audit-log.csv'
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
+async function purge(): Promise<void> {
+  if (!window.confirm('Delete audit entries older than 90 days?')) return
+  const result = await api.purgeAudit(90)
+  window.alert(`Deleted ${result.deleted} entries.`)
+  await load()
+}
+
 onMounted(load)
 </script>
 
@@ -39,6 +55,8 @@ onMounted(load)
           <p class="muted">Mutating API calls with actor, IP and result. Bodies are never stored.</p>
         </div>
         <button class="secondary" @click="load">Refresh</button>
+        <button class="secondary" @click="exportCsv">Export CSV</button>
+        <button class="small danger" @click="purge">Purge &gt; 90 days</button>
       </div>
 
       <table class="table">

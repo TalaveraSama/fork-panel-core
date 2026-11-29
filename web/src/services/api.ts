@@ -482,6 +482,16 @@ export const api = {
   updateTicket: (id: string, body: Record<string, unknown>) =>
     request<Ticket>(`/api/v1/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   audit: (limit = 100) => request<{ data: AuditEntry[] }>(`/api/v1/audit?limit=${limit}`),
+  auditExport: async (): Promise<Blob> => {
+    const token = localStorage.getItem('fpc_token')
+    const response = await fetch(`${API_BASE}/api/v1/audit/export`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!response.ok) throw new Error('Export failed')
+    return response.blob()
+  },
+  purgeAudit: (days = 90) =>
+    request<{ deleted: number; older_than_days: number }>(`/api/v1/audit/purge?days=${days}`, { method: 'POST' }),
   blockRules: () => request<{ data: BlockRule[] }>('/api/v1/block-rules'),
   createBlockRule: (body: Record<string, unknown>) =>
     request<BlockRule>('/api/v1/block-rules', { method: 'POST', body: JSON.stringify(body) }),

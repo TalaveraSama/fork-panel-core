@@ -11,6 +11,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class AuditController
@@ -19,6 +20,60 @@ final class AuditController
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
     ) {
+    }
+
+    #[Route('/api/v1/audit/export', name: 'api_audit_export', methods: ['GET'])]
+    public function export(): Response
+    {
+        $user = $this->security->getUser();
+        if (!$user instanceof User || !$this->security->isGranted('ROLE_ADMIN')) {
+            return new JsonResponse(['detail' => 'Owner or admin role required.'], Response::HTTP_FORBIDDEN);
+        }
+
+        $logs = $this->em->getRepository(AuditLog::class)->findBy(
+            ['tenant' => $user->tenant()],
+            ['createdAt' => 'DESC'],
+            5000
+        );
+
+        $response = new StreamedResponse(static function () use ($logs): void {
+            $out = fopen('php://output', 'wb');
+            if ($out === false) {
+                return;
+            }
+            fputcsv($out, ['created_at', 'actor', 'method', 'path', 'status', 'ip']);
+            foreach ($logs as $log) {
+                fputcsv($out, [
+                    $log->createdAt()->format(\DATE_ATOM),
+                    $log->actor()?->email() ?? '',
+                    $log->method(),
+                    $log->path(),
+                    $log->status(),
+                    $log->ip() ?? '',
+                ]);
+            }
+            fclose($out);
+        });
+        $response->headers->set('Content-Type', 'text/csv; charset=UTF-8');
+        $response->headers->set('Content-Disposition', 'attachment; filename="audit-log.csv"');
+
+        return $response;
+    }
+
+    #[Route('/api/v1/audit/purge', name: 'api_audit_purge', methods: ['POST'])]
+    public function purge(Request $request): JsonResponse
+    {
+        $user = $this->security->getUser();
+        if (!$user instanceof User || !$this->security->isGranted('ROLE_ADMIN')) {
+            return new JsonResponse(['detail' => 'Owner or admin role required.'], Response::HTTP_FORBIDDEN);
+        }
+        $days = max(7, min(3650, (int) $request->query->get('days', '90')));
+        $before = (new \DateTimeImmutable())->modify('-' . $days . ' days');
+        $deleted = $this->em->createQuery(
+            'DELETE FROM App\\Entity\\AuditLog a WHERE a.tenant = :tenant AND a.createdAt < :before'
+        )->setParameter('tenant', $user->tenant())->setParameter('before', $before)->execute();
+
+        return new JsonResponse(['deleted' => $deleted, 'older_than_days' => $days]);
     }
 
     #[Route('/api/v1/audit', name: 'api_audit_list', methods: ['GET'])]
