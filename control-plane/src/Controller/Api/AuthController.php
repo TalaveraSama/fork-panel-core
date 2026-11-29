@@ -6,6 +6,7 @@ namespace App\Controller\Api;
 
 use App\Repository\UserRepository;
 use App\Security\JwtService;
+use App\Security\LoginAttemptService;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,6 +20,7 @@ final class AuthController
         private readonly UserRepository $users,
         private readonly UserPasswordHasherInterface $hasher,
         private readonly JwtService $jwt,
+        private readonly LoginAttemptService $attempts,
     ) {
     }
 
@@ -30,10 +32,20 @@ final class AuthController
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Email and password are required.');
         }
 
-        $user = $this->users->loadUserByIdentifier((string) $data['email']);
+        $email = (string) $data['email'];
+        $ip = $request->getClientIp();
+        if ($this->attempts->blocked($email, $ip)) {
+            return $this->problem(Response::HTTP_TOO_MANY_REQUESTS, 'Too many failed attempts. Try again later.');
+        }
+
+        $user = $this->users->loadUserByIdentifier($email);
         if ($user === null || !$user->isEnabled() || !$this->hasher->isPasswordValid($user, (string) $data['password'])) {
+            $this->attempts->record($email, $ip);
+
             return $this->problem(Response::HTTP_UNAUTHORIZED, 'Invalid credentials.');
         }
+
+        $this->attempts->clear($email, $ip);
 
         return new JsonResponse([
             'access_token' => $this->jwt->issue($user),
@@ -76,7 +88,7 @@ final class AuthController
     {
         return new JsonResponse([
             'type' => 'about:blank',
-            'title' => Response::HTTP_UNAUTHORIZED === $status ? 'Unauthorized' : 'Validation failed',
+            'title' => Response::HTTP_UNAUTHORIZED === $status ? 'Unauthorized' : ($status === Response::HTTP_TOO_MANY_REQUESTS ? 'Too Many Requests' : 'Validation failed'),
             'status' => $status,
             'detail' => $detail,
         ], $status);
