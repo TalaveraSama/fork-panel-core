@@ -83,7 +83,7 @@ if (!isset($_SESSION['hash'])) {
     $rTwoFactor = $rRecovery === null ? TwoFactor::pending('admin') : null;
 
     // Both designs share the same sign-in form and authentication handling.
-    $rBrand  = $rSettings['server_name'] ?: 'XC_VM';
+    $rBrand  = $rSettings['server_name'] ?: 'Fork Panel Core';
     $rStatusMessages = [
         STATUS_FAILURE         => 'login_message_1',
         STATUS_INVALID_CODE    => 'login_message_2',

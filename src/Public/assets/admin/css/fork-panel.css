@@ -1,0 +1,26 @@
+/* Fork Panel Core — branding overrides.
+ * Upstream XC_VM attribution (Vateron Media · AGPL-3.0) is intentionally kept. */
+:root {
+    --tblr-primary: #0d5f6b;
+    --tblr-primary-rgb: 13, 95, 107;
+    --fpc-accent: #e67e22;
+}
+
+.btn-primary {
+    --tblr-btn-bg: #0d5f6b;
+    --tblr-btn-border-color: #0d5f6b;
+    --tblr-btn-hover-bg: #0f7b8a;
+    --tblr-btn-hover-border-color: #0f7b8a;
+    --tblr-btn-active-bg: #0a4b54;
+    --tblr-btn-active-border-color: #0a4b54;
+}
+
+.menu .menu-item.active > .menu-link:not(.menu-toggle) {
+    background-color: #0d5f6b;
+    color: #fff;
+}
+
+.app-brand-logo img {
+    max-height: 24px;
+    width: auto;
+}

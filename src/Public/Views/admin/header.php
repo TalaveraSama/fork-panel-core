@@ -76,7 +76,7 @@ $xmIsRtl       = \XcVm\Core\Localization\Translator::isRtl($xmCurrentLang);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="robots" content="noindex,nofollow">
-    <title><?= htmlspecialchars(($rSettings['server_name'] ?? '') ?: 'XC_VM'); ?><?= isset($_TITLE) ? ' | ' . htmlspecialchars($_TITLE) : ''; ?></title>
+    <title><?= htmlspecialchars(($rSettings['server_name'] ?? '') ?: 'Fork Panel Core'); ?><?= isset($_TITLE) ? ' | ' . htmlspecialchars($_TITLE) : ''; ?></title>
     <link rel="icon" type="image/x-icon" href="assets/img/favicon/favicon.ico">
 
     <!-- Fonts -->
@@ -99,6 +99,7 @@ $xmIsRtl       = \XcVm\Core\Localization\Translator::isRtl($xmCurrentLang);
     <?php require_once __DIR__ . '/vendors.php'; ?>
     <?php xc_newui_vendor_css(xc_newui_vendors_wanted()); ?>
     <link rel="stylesheet" href="assets/xcvm/custom.css">
+    <link rel="stylesheet" href="assets/css/fork-panel.css">
     <?php if ($xmIsRtl): ?>
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap">
         <link rel="stylesheet" href="assets/xcvm/rtl.css">
@@ -115,9 +116,9 @@ $xmIsRtl       = \XcVm\Core\Localization\Translator::isRtl($xmCurrentLang);
             <div class="container-xxl">
                 <span class="app-brand-link d-flex align-items-center">
                     <span class="app-brand-logo demo">
-                        <img src="assets/img/logo-topbar.png" alt="<?= htmlspecialchars(($rSettings['server_name'] ?? '') ?: 'XC_VM'); ?>" height="24">
+                        <img src="assets/img/logo-topbar.png" alt="<?= htmlspecialchars(($rSettings['server_name'] ?? '') ?: 'Fork Panel Core'); ?>" height="24">
                     </span>
-                    <span class="app-brand-text fw-bold ms-3"><?= htmlspecialchars(($rSettings['server_name'] ?? '') ?: 'XC_VM'); ?></span>
+                    <span class="app-brand-text fw-bold ms-3"><?= htmlspecialchars(($rSettings['server_name'] ?? '') ?: 'Fork Panel Core'); ?></span>
                 </span>
             </div>
         </nav>
