@@ -140,4 +140,12 @@ class Invoice
             $this->paymentRef = mb_substr($reference, 0, 190);
         }
     }
+
+    public function markRefunded(): void
+    {
+        if ($this->status !== 'paid') {
+            throw new \InvalidArgumentException('Only paid invoices can be refunded.');
+        }
+        $this->status = 'refunded';
+    }
 }

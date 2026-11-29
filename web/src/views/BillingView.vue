@@ -61,6 +61,12 @@ async function renew(invoice: Invoice): Promise<void> {
   await load()
 }
 
+async function refund(invoice: Invoice): Promise<void> {
+  if (!window.confirm(`Refund ${money(invoice.total_cents ?? invoice.amount_cents)} to ${invoice.reseller_email}?`)) return
+  await api.refundInvoice(invoice.id)
+  await load()
+}
+
 async function pdf(invoice: Invoice): Promise<void> {
   const blob = await api.invoicePdf(invoice.id)
   const link = document.createElement('a')
@@ -141,6 +147,7 @@ onMounted(load)
             <td>{{ new Date(invoice.due_at).toLocaleDateString() }}</td>
             <td class="actions">
               <button v-if="invoice.status !== 'paid'" class="link-button" @click="pay(invoice)">Pay</button>
+              <button v-if="invoice.status === 'paid'" class="link-button" @click="refund(invoice)">Refund</button>
               <button class="link-button" @click="renew(invoice)">Renew</button>
               <button class="link-button" @click="pdf(invoice)">PDF</button>
             </td>

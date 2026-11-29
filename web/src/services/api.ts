@@ -540,6 +540,7 @@ export const api = {
     }),
   payInvoice: (id: string) => request<Invoice>(`/api/v1/invoices/${id}/pay`, { method: 'POST' }),
   renewInvoice: (id: string) => request<Invoice>(`/api/v1/invoices/${id}/renew`, { method: 'POST' }),
+  refundInvoice: (id: string) => request<Invoice>(`/api/v1/invoices/${id}/refund`, { method: 'POST' }),
   invoicePdf: async (id: string): Promise<Blob> => {
     const token = localStorage.getItem('fpc_token')
     const response = await fetch(`${API_BASE}/api/v1/invoices/${id}/pdf`, {

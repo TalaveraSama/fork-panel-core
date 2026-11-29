@@ -159,6 +159,40 @@ final class BillingController
         return new JsonResponse($this->presentInvoice($invoice));
     }
 
+    #[Route('/api/v1/invoices/{id}/refund', name: 'api_invoices_refund', methods: ['POST'])]
+    public function refundInvoice(string $id): JsonResponse
+    {
+        $tenant = $this->tenant();
+        if ($tenant === null || !$this->canManage()) {
+            return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
+        }
+        try {
+            $invoice = $this->em->find(Invoice::class, \Symfony\Component\Uid\Uuid::fromString($id));
+        } catch (\InvalidArgumentException) {
+            $invoice = null;
+        }
+        if (!$invoice instanceof Invoice || !$invoice->tenant()->id()->equals($tenant->id())) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Invoice not found.');
+        }
+        try {
+            $invoice->markRefunded();
+        } catch (\InvalidArgumentException $exception) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
+        }
+        $invoice->reseller()->addCredit($invoice->totalCents());
+        $this->em->persist(new WalletTransaction(
+            $tenant,
+            $invoice->reseller(),
+            $invoice->totalCents(),
+            'credit',
+            $invoice->reseller()->creditCents(),
+            'Refund invoice ' . $invoice->id()->toRfc4122()
+        ));
+        $this->em->flush();
+
+        return new JsonResponse($this->presentInvoice($invoice));
+    }
+
     #[Route('/api/v1/invoices/{id}/renew', name: 'api_invoices_renew', methods: ['POST'])]
     public function renewInvoice(string $id): JsonResponse
     {
