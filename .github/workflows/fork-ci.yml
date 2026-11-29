@@ -98,7 +98,8 @@ jobs:
             --notes-file docs/RELEASE_NOTES.md
       - name: Verify every uploaded asset before publishing
         run: |
-          gh api "repos/$GH_REPO/releases/tags/v$(cat VERSION)" > "$RUNNER_TEMP/release.json"
+          api_url=$(gh release view "v$(cat VERSION)" --json apiUrl --jq .apiUrl)
+          gh api "$api_url" > "$RUNNER_TEMP/release.json"
           python3 - <<'PYVERIFY'
           import hashlib, json, os
           from pathlib import Path
@@ -116,3 +117,81 @@ jobs:
       - name: Publish prerelease without changing latest stable
         run: |
           gh release edit "v$(cat VERSION)" --draft=false --prerelease --latest=false
+
+  finalize:
+    # Recovery for this already-built draft; verify the payload commit, not the
+    # later workflow-only repair. It cannot publish a different release/commit.
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'TalaveraSama/fork-panel-core' &&
+      github.ref == 'refs/heads/arena/dd4d532c-fork-panel-core' &&
+      startsWith(github.event.head_commit.message, 'release: finalize v0.27.0-xcvm-fork.1')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: v0.27.0-xcvm-fork.1
+      RELEASE_COMMIT: 17fb92568796a84223a44071ba2b5c5d1fd0224d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 17fb92568796a84223a44071ba2b5c5d1fd0224d
+      - name: Verify exact draft and successful native checks
+        run: |
+          api_url=$(gh release view "$RELEASE_TAG" --json apiUrl --jq .apiUrl)
+          gh api "$api_url" > "$RUNNER_TEMP/release.json"
+          gh api "repos/$GH_REPO/commits/$RELEASE_COMMIT/check-runs" > "$RUNNER_TEMP/checks.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          temp = Path(os.environ['RUNNER_TEMP'])
+          release = json.loads((temp / 'release.json').read_text())
+          checks = json.loads((temp / 'checks.json').read_text())['check_runs']
+          assert release['draft'] and release['prerelease']
+          assert release['tag_name'] == os.environ['RELEASE_TAG']
+          assert release['target_commitish'] == os.environ['RELEASE_COMMIT']
+          assert any(c['name'] == 'checks' and c['head_sha'] == os.environ['RELEASE_COMMIT'] and c['conclusion'] == 'success' for c in checks)
+          PY
+      - name: Download and verify all distribution files
+        run: |
+          gh release download "$RELEASE_TAG" --dir "$RUNNER_TEMP/release-assets"
+          (cd "$RUNNER_TEMP/release-assets" && sha256sum -c SHA256SUMS)
+          git archive --format=tar.gz --prefix="fork-panel-core-$(cat VERSION)/" \
+            --output="$RUNNER_TEMP/expected-source.tar.gz" HEAD
+          python3 - <<'PY'
+          import hashlib, json, os, tarfile, zipfile
+          from pathlib import Path
+          temp = Path(os.environ['RUNNER_TEMP'])
+          directory = temp / 'release-assets'
+          release = json.loads((temp / 'release.json').read_text())
+          assets = {a['name']: a for a in release['assets']}
+          files = {p.name: p for p in directory.iterdir()}
+          assert files.keys() == assets.keys() and len(files) == 12
+          for name, path in files.items():
+              assert assets[name]['state'] == 'uploaded'
+              assert assets[name]['digest'] == 'sha256:' + hashlib.sha256(path.read_bytes()).hexdigest(), name
+          source = directory / ('fork-panel-core-' + Path('VERSION').read_text().strip() + '-source.tar.gz')
+          assert source.read_bytes() == (temp / 'expected-source.tar.gz').read_bytes()
+          with zipfile.ZipFile(directory / 'XC_VM.zip') as archive:
+              assert set(archive.namelist()) == {'install', 'xc_vm.tar.gz'}
+              assert archive.read('install') == Path('install').read_bytes()
+              assert archive.read('xc_vm.tar.gz') == (directory / 'xc_vm.tar.gz').read_bytes()
+          with tarfile.open(directory / 'xc_vm.tar.gz') as archive:
+              for member in archive.getmembers():
+                  if not member.isfile():
+                      continue
+                  name = member.name.removeprefix('./')
+                  assert not name.startswith('/') and '..' not in Path(name).parts
+                  data = archive.extractfile(member).read()
+                  if name == 'RELEASE_ID':
+                      assert os.environ['RELEASE_COMMIT'][:10].encode() in data
+                  else:
+                      path = Path(name) if name in {'LICENSE', 'NOTICE', 'UPSTREAM.json'} else Path('src') / name
+                      assert data == path.read_bytes(), name
+          print('Native checks, all 12 uploaded digests, source archive and complete MAIN payload verified.')
+          PY
+      - name: Publish verified prerelease
+        run: gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
