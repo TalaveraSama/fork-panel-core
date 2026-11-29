@@ -584,6 +584,9 @@ export const api = {
   readNotification: (id: string) => request<{ read: boolean }>(`/api/v1/notifications/${id}/read`, { method: 'POST' }),
   readAllNotifications: () => request<{ updated: number }>('/api/v1/notifications/read-all', { method: 'POST' }),
   systemVersion: () => request<{ version: string; php: string; time: string }>('/api/v1/system/version'),
+  maintenanceStatus: () => request<{ enabled: boolean }>('/api/v1/system/maintenance'),
+  setMaintenance: (enabled: boolean) =>
+    request<{ enabled: boolean }>('/api/v1/system/maintenance', { method: 'POST', body: JSON.stringify({ enabled }) }),
   recordings: () => request<{ data: Recording[] }>('/api/v1/recordings'),
   createRecording: (body: Record<string, unknown>) =>
     request<Recording>('/api/v1/recordings', { method: 'POST', body: JSON.stringify(body) }),

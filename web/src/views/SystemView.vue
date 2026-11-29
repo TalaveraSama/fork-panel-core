@@ -7,6 +7,7 @@ const php = ref('')
 const backups = ref<BackupFile[]>([])
 const error = ref('')
 const busy = ref(false)
+const maintenance = ref(false)
 
 async function load(): Promise<void> {
   try {
@@ -14,9 +15,16 @@ async function load(): Promise<void> {
     version.value = info.version
     php.value = info.php
     backups.value = (await api.backups()).data
+    maintenance.value = (await api.maintenanceStatus()).enabled
   } catch (exception) {
     error.value = exception instanceof Error ? exception.message : 'Failed to load system info'
   }
+}
+
+async function toggleMaintenance(): Promise<void> {
+  const next = !maintenance.value
+  if (next && !window.confirm('Enable maintenance mode? API calls will return 503 until disabled.')) return
+  maintenance.value = (await api.setMaintenance(next)).enabled
 }
 
 async function create(): Promise<void> {
@@ -63,8 +71,12 @@ onMounted(load)
           <p class="muted">Version {{ version }} · PHP {{ php }}</p>
         </div>
         <button class="primary" :disabled="busy" @click="create">{{ busy ? 'Creating…' : 'Create backup' }}</button>
+        <button :class="maintenance ? 'danger' : 'secondary'" @click="toggleMaintenance">
+          {{ maintenance ? 'Disable maintenance' : 'Enable maintenance' }}
+        </button>
       </div>
       <p class="muted">Backups are PostgreSQL custom dumps stored locally. Download them before a release.</p>
+      <p v-if="maintenance" class="notice">Maintenance mode is active: API calls return 503 until disabled.</p>
     </div>
 
     <div class="card">

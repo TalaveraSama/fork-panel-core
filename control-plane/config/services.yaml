@@ -80,6 +80,10 @@ services:
         arguments:
             $thumbnailsDir: '%kernel.project_dir%/var/thumbnails'
 
+    App\Service\MaintenanceService:
+        arguments:
+            $flagFile: '%kernel.project_dir%/var/maintenance.flag'
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'

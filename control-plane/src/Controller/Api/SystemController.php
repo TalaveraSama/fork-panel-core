@@ -6,6 +6,7 @@ namespace App\Controller\Api;
 
 use App\Entity\User;
 use App\Service\BackupService;
+use App\Service\MaintenanceService;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -18,6 +19,7 @@ final class SystemController
     public function __construct(
         private readonly BackupService $backups,
         private readonly Security $security,
+        private readonly MaintenanceService $maintenance,
     ) {
     }
 
@@ -29,6 +31,31 @@ final class SystemController
             'php' => PHP_VERSION,
             'time' => gmdate('c'),
         ]);
+    }
+
+    #[Route('/api/v1/system/maintenance', name: 'api_system_maintenance', methods: ['GET'])]
+    public function maintenanceStatus(): JsonResponse
+    {
+        if (!$this->admin()) {
+            return new JsonResponse(['detail' => 'Owner or admin role required.'], 403);
+        }
+
+        return new JsonResponse(['enabled' => $this->maintenance->active()]);
+    }
+
+    #[Route('/api/v1/system/maintenance', name: 'api_system_maintenance_set', methods: ['POST'])]
+    public function maintenanceSet(\Symfony\Component\HttpFoundation\Request $request): JsonResponse
+    {
+        if (!$this->admin()) {
+            return new JsonResponse(['detail' => 'Owner or admin role required.'], 403);
+        }
+        $data = json_decode($request->getContent(), true);
+        if (!is_array($data) || !array_key_exists('enabled', $data)) {
+            return new JsonResponse(['detail' => 'enabled is required.'], 422);
+        }
+        $this->maintenance->set((bool) $data['enabled']);
+
+        return new JsonResponse(['enabled' => $this->maintenance->active()]);
     }
 
     #[Route('/api/v1/system/backups', name: 'api_system_backups', methods: ['GET'])]
