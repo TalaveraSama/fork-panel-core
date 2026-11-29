@@ -40,4 +40,21 @@ jobs:
       - name: PHP syntax
         run: find src/Core src/Domain src/Infrastructure src/Streaming src/Cli src/Public -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
       - name: Unit tests
-        run: php tests/phpunit.phar -c tests/phpunit.xml.dist
+        run: php tests/phpunit.phar -c tests/phpunit.xml.dist --log-junit "$RUNNER_TEMP/phpunit.xml"
+      - name: Report test failures as check annotations
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          path = Path(os.environ['RUNNER_TEMP']) / 'phpunit.xml'
+          if path.exists():
+              root = ET.parse(path).getroot()
+              for case in root.iter('testcase'):
+                  for issue in list(case):
+                      if issue.tag in ('failure', 'error'):
+                          text = (case.get('classname', '') + '::' + case.get('name', '') + '\n' + (issue.text or ''))[:6000]
+                          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                          print('::error title=PHPUnit::' + text)
+          PY
