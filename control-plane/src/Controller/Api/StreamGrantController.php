@@ -9,6 +9,7 @@ use App\Entity\Line;
 use App\Entity\Stream;
 use App\Entity\User;
 use App\Security\AccessRuleMatcher;
+use App\Security\GeoIpResolver;
 use App\Streaming\LineSessionService;
 use App\Streaming\StreamGrantService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,6 +26,7 @@ final class StreamGrantController
         private readonly Security $security,
         private readonly StreamGrantService $grants,
         private readonly LineSessionService $sessions,
+        private readonly GeoIpResolver $geoIp,
     ) {
     }
 
@@ -89,10 +91,15 @@ final class StreamGrantController
         $userAgent = (string) $request->headers->get('User-Agent', '');
 
         $blockRules = $this->em->getRepository(BlockRule::class)->findBy(['enabled' => true], [], 500);
+        $geo = $blockRules === [] ? ['country' => null, 'asn' => null] : $this->geoIp->resolve($clientIp);
         foreach ($blockRules as $rule) {
-            $blocked = $rule->type() === 'ip'
-                ? AccessRuleMatcher::ipAllowed($clientIp, [$rule->value()])
-                : AccessRuleMatcher::userAgentAllowed($userAgent, [$rule->value()]);
+            $blocked = match ($rule->type()) {
+                'ip' => AccessRuleMatcher::ipAllowed($clientIp, [$rule->value()]),
+                'ua' => AccessRuleMatcher::userAgentAllowed($userAgent, [$rule->value()]),
+                'country' => $geo['country'] !== null && strtoupper(trim($rule->value())) === $geo['country'],
+                'asn' => $geo['asn'] !== null && trim($rule->value()) === $geo['asn'],
+                default => false,
+            };
             if ($blocked) {
                 return $this->problem(Response::HTTP_FORBIDDEN, 'Blocked by a global access rule.');
             }

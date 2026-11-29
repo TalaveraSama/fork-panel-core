@@ -64,11 +64,13 @@ onMounted(load)
           <select v-model="form.type">
             <option value="ip">IP / CIDR</option>
             <option value="ua">User-agent regex</option>
+            <option value="country">Country ISO</option>
+            <option value="asn">ASN</option>
           </select>
         </label>
         <label>
           Value
-          <input v-model="form.value" required maxlength="255" placeholder="203.0.113.0/24 o #curl#i" />
+          <input v-model="form.value" required maxlength="255" placeholder="203.0.113.0/24, #curl#i, ES o 13335" />
         </label>
         <label>
           Reason
