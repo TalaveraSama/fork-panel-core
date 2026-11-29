@@ -60,9 +60,9 @@ final class StreamGrantService
     /**
      * @return array{url: string, expires_at: string, session_id: string}
      */
-    public function issue(Stream $stream, Line $line): array
+    public function issue(Stream $stream, Line $line, ?string $sessionId = null): array
     {
-        return $this->issueSource($stream, $line, $stream->sourceUrl());
+        return $this->issueSource($stream, $line, $stream->sourceUrl(), $sessionId);
     }
 
     /**
@@ -70,17 +70,17 @@ final class StreamGrantService
      *
      * @return array{url: string, expires_at: string, session_id: string}
      */
-    public function issueSource(Stream $stream, Line $line, string $source): array
+    public function issueSource(Stream $stream, Line $line, string $source, ?string $sessionId = null): array
     {
-        return $this->issueForLine($stream, $line->id()->toRfc4122(), $source, false);
+        return $this->issueForLine($stream, $line->id()->toRfc4122(), $source, false, $sessionId);
     }
 
     /**
      * @return array{url: string, expires_at: string, session_id: string}
      */
-    private function issueForLine(Stream $stream, string $lineId, string $source, bool $isTest): array
+    private function issueForLine(Stream $stream, string $lineId, string $source, bool $isTest, ?string $sessionId = null): array
     {
-        $sessionId = Uuid::v7()->toRfc4122();
+        $sessionId ??= Uuid::v7()->toRfc4122();
         $expiresAt = time() + $this->ttl;
         $mediaUrl = $this->resolveSource($source);
         $path = strtolower((string) parse_url($source, PHP_URL_PATH));

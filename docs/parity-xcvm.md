@@ -28,7 +28,7 @@ Estados:
 | Identidad | Tenants y RBAC owner/admin/reseller | Parcial | Faltan grupos y permisos por recurso; aceptar matriz rol×acción con tests |
 | Líneas | CRUD, Argon2id, expiración, `max_connections` | Completo | — |
 | Líneas | Bouquets por línea | Completo | — |
-| Líneas | Límite de conexiones efectivo y rotación | Parcial | El registro existe; falta aplicar al grant y probar 3ª conexión/rotación |
+| Líneas | Límite de conexiones efectivo y rotación | Parcial | El grant aplica `max_connections` con bloqueo y 429; falta cierre/heartbeat y rotación |
 | Líneas | Bloqueo por IP, país, ISP/ASN, user-agent | Faltante | Reglas por línea y global; tests de rechazo |
 | Usuarios | Usuarios, resellers, wallet y créditos | Parcial | Falta auto-servicio reseller completo y grupos |
 | Tickets | Soporte con mensajes y estados | Faltante | Entidad, API, UI, notificación; contrato de estados |

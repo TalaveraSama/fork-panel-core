@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Streaming;
+
+use App\Entity\Line;
+use App\Entity\LineSession;
+use App\Entity\Stream;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * Enforces max_connections at grant time. The line row is locked, expired
+ * sessions are purged and the active count is checked in one transaction, so
+ * two simultaneous grants cannot both take the last slot.
+ */
+final class LineSessionService
+{
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly int $ttl = 300,
+    ) {
+        if ($this->ttl < 30) {
+            throw new \InvalidArgumentException('Line session TTL must be at least 30 seconds.');
+        }
+    }
+
+    /**
+     * @return string|null the session id, or null when the line is full
+     */
+    public function admit(Line $line, ?Stream $stream, ?string $ip): ?string
+    {
+        $ttl = $this->ttl;
+
+        return $this->em->wrapInTransaction(function () use ($line, $stream, $ip, $ttl): ?string {
+            $this->em->lock($line, LockMode::PESSIMISTIC_WRITE);
+
+            $now = new \DateTimeImmutable();
+            $lineId = $line->id()->toRfc4122();
+
+            $this->em->createQuery(
+                'DELETE FROM App\\Entity\\LineSession s WHERE s.lineId = :lineId AND s.expiresAt < :now'
+            )->setParameter('lineId', $lineId)->setParameter('now', $now)->execute();
+
+            $active = (int) $this->em->createQuery(
+                'SELECT COUNT(s.id) FROM App\\Entity\\LineSession s WHERE s.lineId = :lineId AND s.expiresAt >= :now'
+            )->setParameter('lineId', $lineId)->setParameter('now', $now)->getSingleScalarResult();
+
+            if ($active >= $line->maxConnections()) {
+                return null;
+            }
+
+            $sessionId = Uuid::v7()->toRfc4122();
+            $session = new LineSession(
+                $line,
+                $sessionId,
+                $stream?->id()->toRfc4122(),
+                $ip !== null ? substr($ip, 0, 45) : null,
+                $now->modify('+' . $ttl . ' seconds'),
+            );
+            $this->em->persist($session);
+            $this->em->flush();
+
+            return $sessionId;
+        });
+    }
+
+    public function release(Line $line, string $sessionId): void
+    {
+        $this->em->createQuery(
+            'DELETE FROM App\\Entity\\LineSession s WHERE s.lineId = :lineId AND s.sessionId = :id'
+        )->setParameter('lineId', $line->id()->toRfc4122())
+            ->setParameter('id', $sessionId)
+            ->execute();
+    }
+}

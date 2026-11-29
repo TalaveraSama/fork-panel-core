@@ -7,6 +7,7 @@ namespace App\Controller\Api;
 use App\Entity\Line;
 use App\Entity\Stream;
 use App\Entity\User;
+use App\Streaming\LineSessionService;
 use App\Streaming\StreamGrantService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -21,6 +22,7 @@ final class StreamGrantController
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
         private readonly StreamGrantService $grants,
+        private readonly LineSessionService $sessions,
     ) {
     }
 
@@ -81,7 +83,12 @@ final class StreamGrantController
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Line is not active.');
         }
 
-        return new JsonResponse($this->grants->issue($stream, $line), Response::HTTP_CREATED);
+        $sessionId = $this->sessions->admit($line, $stream, $request->getClientIp());
+        if ($sessionId === null) {
+            return $this->problem(Response::HTTP_TOO_MANY_REQUESTS, 'Maximum connections reached for this line.');
+        }
+
+        return new JsonResponse($this->grants->issue($stream, $line, $sessionId), Response::HTTP_CREATED);
     }
 
     private function findStream(string $id, User $user): ?Stream
