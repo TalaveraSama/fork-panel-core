@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Entity\BlockRule;
 use App\Entity\Line;
 use App\Entity\Stream;
 use App\Entity\User;
@@ -85,6 +86,18 @@ final class StreamGrantController
         }
 
         $clientIp = (string) $request->getClientIp();
+        $userAgent = (string) $request->headers->get('User-Agent', '');
+
+        $blockRules = $this->em->getRepository(BlockRule::class)->findBy(['enabled' => true], [], 500);
+        foreach ($blockRules as $rule) {
+            $blocked = $rule->type() === 'ip'
+                ? AccessRuleMatcher::ipAllowed($clientIp, [$rule->value()])
+                : AccessRuleMatcher::userAgentAllowed($userAgent, [$rule->value()]);
+            if ($blocked) {
+                return $this->problem(Response::HTTP_FORBIDDEN, 'Blocked by a global access rule.');
+            }
+        }
+
         if (!AccessRuleMatcher::ipAllowed($clientIp, $line->allowedIps())) {
             return $this->problem(Response::HTTP_FORBIDDEN, 'This IP is not allowed for the line.');
         }
