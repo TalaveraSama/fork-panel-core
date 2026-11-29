@@ -1,0 +1,29 @@
+Fork Panel Core
+Customized by TalaveraSama, 2026-11-29.
+
+Based on XC_VM by Vateron Media and its contributors.
+Upstream: https://github.com/Vateron-Media/XC_VM
+Revision: 98cd2d7a36b64255b1cd72d5533e881750cfa48e
+Fork source: https://github.com/TalaveraSama/fork-panel-core
+
+The upstream GNU Affero General Public License version 3 text is preserved
+verbatim in LICENSE. Original copyright, author, attribution and third-party
+license notices remain applicable; see CONTRIBUTORS.md and dependency licenses.
+This derivative is not covered by the former proprietary root LICENSE, which
+applies only to the old independent implementation retained in Git history.
+
+Modifications: display name, default panel name, SVG logo and favicon, visible
+source-code links, local-only panel installer, SHA-256 package checksums,
+fork documentation, tests and CI. Technical runtime identifiers and upstream
+attribution, integrity and activation checks are retained.
+Quality configurations moved from build/ to quality/ (references updated).
+Original workflows are archived under docs/upstream-workflows/, not active.
+See docs/FORK_MODIFIED_FILES.txt for the import delta.
+
+When offering a modified version over a network, make its Corresponding Source
+available as required by AGPL section 13. Before deployment, publish the exact
+version including local modifications and build scripts. The visible source link
+must lead to the actual source offered to users, not a stale or private tree.
+
+External runtime binaries, services and dependencies retain their own licenses
+and activation requirements. This notice grants no rights over media content.

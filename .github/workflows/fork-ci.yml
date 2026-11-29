@@ -1,0 +1,43 @@
+name: Fork Panel Core
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: xcvm-test
+        ports:
+          - 3306:3306
+        options: >-
+          --tmpfs /var/lib/mysql
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      XCVM_TEST_DB_DSN: mysql:host=127.0.0.1;port=3306
+      XCVM_TEST_DB_USER: root
+      XCVM_TEST_DB_PASS: xcvm-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, dom, xml, xmlwriter, curl, mysqli, bcmath, pdo_mysql, redis, igbinary
+          coverage: none
+      - name: Install test Redis server
+        run: sudo apt-get update -q && sudo apt-get install -y -q redis-server
+      - name: Fork provenance and branding
+        run: python3 tools/check-fork.py
+      - name: Installer regression tests
+        run: python3 -m unittest discover -s tests/fork -p 'test_*.py' -v
+      - name: Load-balancer packaging boundary
+        run: bash tools/ci/verify-lb-archive.sh
+      - name: PHP syntax
+        run: find src/Core src/Domain src/Infrastructure src/Streaming src/Cli src/Public -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Unit tests
+        run: php tests/phpunit.phar -c tests/phpunit.xml.dist

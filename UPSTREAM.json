@@ -1,0 +1,11 @@
+{
+  "project": "XC_VM",
+  "repository": "https://github.com/Vateron-Media/XC_VM",
+  "branch": "main",
+  "commit": "98cd2d7a36b64255b1cd72d5533e881750cfa48e",
+  "imported_at": "2026-11-29",
+  "archive_sha256": "625416f0d270933624ae2d1770f0ec31ec8b39ba9a82f1507b9112aa13f694f3",
+  "license_sha256": "06e64391cdaffcdb077130f3ff50b720b616350147210db9658055fc29a5b98c",
+  "fork": "https://github.com/TalaveraSama/fork-panel-core",
+  "name": "Fork Panel Core"
+}

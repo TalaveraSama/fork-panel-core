@@ -1,159 +1,106 @@
 # Fork Panel Core
 
-Clean-room, original IPTV control plane and streaming data plane.
+Fork personalizado de [XC_VM, de Vateron Media](https://github.com/Vateron-Media/XC_VM), mantenido por **TalaveraSama**. Usa el código real del proyecto original y conserva **GNU AGPL-3.0**, sus créditos y los avisos de terceros.
 
-> **Status: Phase 1 — identity, lines, streams and streaming grants.**
-> This repository is a new implementation. It does not contain code copied from
-> XC_VM, XUI.one/Tecnoblaster, Xtream Codes, or any other panel. Compatibility
-> with the Xtream HTTP protocol is implemented from public protocol behavior and
-> black-box tests only.
+> **Estado: personalización inicial, pendiente de validación de instalación en una VM.** Esta rama parte del repositorio vaciado y sustituye la implementación independiente anterior. No se han migrado datos, instalado servicios ni modificado servidores existentes.
 
-## Why this repository exists
+## Qué se ha personalizado
 
-The previous panel is an AGPL-3.0 fork and cannot be relicensed as proprietary.
-This repository starts from an empty tree with a new domain model and new code.
-The old panel keeps running while this one reaches feature parity.
+- Nombre predeterminado: **Fork Panel Core** en nuevas instalaciones.
+- Nombre de respaldo en administrador, revendedores, portal y reproductor web.
+- Logotipo y favicon SVG propios.
+- Enlace al código fuente del fork en acceso, pies de página y portal; atribución original a Vateron Media y AGPL conservada.
+- Instalador que exige un paquete local del fork y no descarga el panel original como sustituto.
+- Paquetes con `LICENSE`, `NOTICE`, procedencia y sumas SHA-256.
+- CI propia, sin despliegues automáticos ni publicaciones. Las automatizaciones originales quedan archivadas en `docs/upstream-workflows/`.
 
-## Architecture in one minute
+El nombre configurado por el administrador en `settings.server_name` tiene prioridad. Se conservan los identificadores técnicos de XC_VM: namespaces PHP, protocolos, nombres de paquetes, servicios, usuario `xc_vm` y rutas `/home/xc_vm`. No se eliminan controles de licencia, activación ni integridad.
 
-```
-                    ┌──────────────────────────────┐
-   Admin/Reseller   │  Vue 3 + TypeScript (later)   │
-                    └──────────────┬───────────────┘
-                                   │ HTTPS / OpenAPI
-                    ┌──────────────▼───────────────┐
-                    │  Control plane — Symfony 8    │
-                    │  identity, tenants, catalog,  │
-                    │  lines, billing, EPG, audit   │
-                    └───────┬──────────────┬───────┘
-                            │ PostgreSQL   │ signed stream grants
-                    ┌───────▼───────┐  ┌───▼────────────────┐
-                    │ PostgreSQL 17 │  │ Data plane — Go    │
-                    │ Redis / NATS  │  │ HLS/TS gateway     │
-                    └───────────────┘  │ cache + fanout     │
-                                       └───┬────────────────┘
-                                           │ HTTP(S)
-                                       ┌───▼────┐
-                                       │ Origin │
-                                       └────────┘
-```
+## Procedencia
 
-- **Control plane:** Symfony, API-first, no video bytes.
-- **Data plane:** Go, signed grants, single-flight cache, future FFmpeg fanout.
-- **PostgreSQL:** source of truth. **Redis:** hot state. **NATS:** events.
-- **S3/MinIO:** VOD and recordings.
+Código importado de `main` de XC_VM en la revisión fija
+[`98cd2d7a36b64255b1cd72d5533e881750cfa48e`](https://github.com/Vateron-Media/XC_VM/commit/98cd2d7a36b64255b1cd72d5533e881750cfa48e), obtenida el **29 de noviembre de 2026**.
 
-See [docs/architecture.md](docs/architecture.md), the
-[clean-room ADR](docs/adr/0001-clean-room-architecture.md), and the
-[threat model](docs/threat-model.md).
+Consulta [UPSTREAM.json](UPSTREAM.json), [NOTICE](NOTICE), [los archivos modificados](docs/FORK_MODIFIED_FILES.txt) y [el README original](docs/UPSTREAM_README.md). Esta es una importación del código en el repositorio actual: no importa todo el historial de XC_VM ni registra automáticamente una relación de fork en la interfaz de GitHub. El historial previo de este repositorio se conserva.
 
-## Implemented
+## Requisitos y precauciones
 
-- JWT login (`POST /api/v1/auth/login`) and `/api/v1/auth/me`.
-- Tenant-scoped lines CRUD with Argon2id secrets and `max_connections`.
-- Tenant-scoped streams CRUD (`live`, `movie`, `series`).
-- Signed streaming grants (`POST /api/v1/streams/{id}/grants`) compatible with
-  the Go data plane.
-- Xtream adapter: `player_api.php`, `get.php`, `xmltv.php`, `/live`, `/movie`,
-  `/series` and series episodes.
-- Vue 3 panel shell: AdminLTE 3 layout with the XUI.one theme as default,
-  paginated streams/lines/users, movies, series detail, episodes,
-  signed-grant player and the Engine page (start/stop, VOD queue, progress,
-  gateway bandwidth totals).
-- VOD metadata, series episodes and S3/MinIO presigned upload/download.
-- EPG: XMLTV import, channel/programme APIs and player XMLTV export.
-- Bouquets: tenant groups with ordered stream membership, assigned to lines.
-- Resellers: role, prepaid credit, wallet ledger and line ownership.
-- Billing: plans, draft invoices and wallet-charged payments.
-- Settings: panel/media configuration and encrypted TMDB key storage.
-- Library scanner: folder scan for movies and series with optional TMDB metadata.
-- Legacy migration: `app:import-legacy` for users, lines, streams and bouquets.
-- Operations assets: production nginx TLS/rate-limit config, backup script +
-  systemd timer, HA blueprint and k6 load tests.
-- Stream engine (clean-room XUI.one behaviour): exact segment command, per
-  stream JSON progress (`POST /progress`), serial VOD queue with fast-start
-  MP4 output, offline placeholder in the data plane, restart after recovery
-  with 60→900 s back-off, engine API + panel UI.
-- Go data plane: HLS playlist rewrite, single-flight segment cache, Range,
-  SSRF allow-list, offline fallback (`GATEWAY_OFFLINE_FILE`), totals via
-  `/v1/stats` and metrics.
-- PostgreSQL schema migrations, SQLite test profile, Docker Compose and CI.
+Revisa los sistemas operativos y dependencias admitidos en [las instrucciones originales](docs/UPSTREAM_README.md) y `docs/en/`. La aplicación usa PHP 8.3+, MariaDB, Nginx y componentes externos de XC_VM.
 
-## Live deployment
+**Prueba primero en una máquina virtual desechable.** El instalador se ejecuta como root y modifica paquetes, usuarios, bases de datos y servicios del sistema. No lo ejecutes en un VPS con datos sin respaldo ni sobre la anterior implementación independiente.
 
-The new panel is running on the VPS at `http://81.181.198.198` and
-`https://81.181.198.198` (self-signed IP certificate; trusted TLS needs a
-domain). Native deployment details are in
-[docs/vps-deployment.md](docs/vps-deployment.md).
+El código incluye las dependencias PHP de producción proporcionadas por upstream; el instalador todavía descarga binarios y datos externos. Las funciones de balanceo/fanout mantienen los requisitos de activación y las condiciones originales. Este cambio no garantiza que los proveedores externos estén disponibles ni certifica el panel para producción.
 
-## Not implemented yet
+## Release instalable desde GitHub
 
-- TLS, production backup drills and capacity certification for the live host.
-- Tax, renewals, PDF invoices and payment providers.
-- Executed production migration/cutover is complete for users, lines, streams
-  and bouquets; categories/EPG history from the old panel were not imported.
+Versión preliminar: **v0.27.0-xcvm-fork.1**, para instalación nueva, no actualización de las versiones independientes v0.25/v0.26. Sigue [INSTALL.md](docs/INSTALL.md) para descargar el ZIP de esta versión, comprobar SHA-256 e instalarlo en un servidor de pruebas.
 
-## Quick start (development)
-
-Requirements: Docker 24+, Docker Compose v2, Go 1.24+ (for host tests).
+Para empaquetar una release desde una revisión confirmada y un árbol limpio:
 
 ```bash
-cp .env.example .env
-docker compose up -d --build
-docker compose exec control-plane php bin/console doctrine:migrations:migrate --no-interaction
-docker compose exec control-plane php bin/console app:create-admin owner@example.com 'change-this-password' 'Demo' demo
+bash scripts/package-release.sh
 ```
 
-Open:
+Genera MAIN, LB, instalador, documentación, código fuente completo y manifiesto SHA-256 en `dist/`. No publica ni instala nada por sí mismo.
 
-- panel: http://localhost:3000
-- control plane: http://localhost:8080/healthz
-- data plane: http://localhost:8081/healthz
+## Construir el paquete personalizado
 
-Go tests:
+En un checkout con los archivos del fork añadidos a Git, y con Git, GNU Make, tar, zip y utilidades de permisos instalados:
 
 ```bash
-cd data-plane
-go test ./...
+make new && make main
+(cd dist && sha256sum -c SHA256SUMS)
 ```
 
-Vue development (with Symfony on :8080):
+El empaquetado utiliza `git ls-files`: los archivos nuevos deben estar en el índice o confirmados. No ejecutes esta secuencia con `make -j`.
+
+Resultados locales (generados, no versionados):
+
+- `dist/XC_VM.zip`: instalador y archivo de la aplicación.
+- `dist/xc_vm.tar.gz`: aplicación personalizada.
+- `dist/SHA256SUMS`: verificaciones SHA-256.
+- `dist/hashes.md5`: formato de compatibilidad heredado.
+
+Los nombres técnicos se conservan para no romper el instalador.
+
+### Instalación de prueba
+
+1. Transfiere `XC_VM.zip` y `SHA256SUMS` desde una fuente de confianza al servidor de pruebas.
+2. Comprueba su SHA-256. Extrae `XC_VM.zip` en un directorio vacío: debe contener `install` y `xc_vm.tar.gz`.
+3. Revisa el script `install`; desde ese directorio ejecuta `sudo python3 install` siguiendo la documentación original.
+4. Completa la configuración inicial y verifica autenticación, permisos, reproducción y balanceo antes de considerar producción.
+
+No se proporciona un comando que descargue y ejecute scripts remotos sin revisión.
+
+## Actualizaciones: atención
+
+Los mecanismos de actualización de panel y balanceadores conservan los destinos del upstream. **No apliques actualizaciones del panel desde la interfaz ni actives actualizaciones automáticas de balanceadores sin revisarlas**: podrían reemplazar esta personalización por XC_VM original.
+
+Para actualizar este fork, integra y revisa los cambios upstream en el código, reconstruye y prueba los paquetes. Las releases del fork se publican manualmente; no hay un canal de actualización remota propio configurado. Las actualizaciones de binarios externos conservan su comportamiento original.
+
+## Pruebas
+
+Comprobaciones sin PHP ni base de datos:
 
 ```bash
-cd web
-npm install
-npm run dev
+python3 tools/check-fork.py
+python3 -m unittest discover -s tests/fork -p 'test_*.py' -v
+bash tools/ci/verify-lb-archive.sh
+bash tools/ci/classify-ci-paths-test.sh
 ```
 
-PHP syntax checks (no dependencies needed):
+Con PHP 8.3+ y las extensiones requeridas por PHPUnit:
 
 ```bash
-./scripts/php-lint.sh
+php tests/phpunit.phar -c tests/phpunit.xml.dist
 ```
 
-## Layout
+La CI ejecuta las pruebas y la comprobación de sintaxis PHP. Las configuraciones de análisis se encuentran en `quality/` (antes `build/`); los targets `make phpstan`, `make cs` y `make rector` usan esa ubicación. Consulta [VALIDATION.md](docs/VALIDATION.md) para conocer qué se ha comprobado localmente y qué sigue pendiente.
 
-```
-api/               OpenAPI contract (source of truth)
-control-plane/     Symfony application (PHP 8.3+)
-data-plane/        Go streaming gateway
-docs/              architecture, ADRs, threat model, roadmap
-web/               Vue 3 + TypeScript panel (Phase 2)
-compose.yaml       PostgreSQL, Redis, NATS, MinIO, services
-```
+## Licencia y código fuente
 
-## Design rules
+El código derivado de XC_VM **no es propietario**. El texto original de AGPL se conserva en [LICENSE](LICENSE); los componentes de terceros mantienen sus respectivas licencias. Antes de distribuir el fork o ofrecer una versión modificada por red, cumple las obligaciones de AGPL, incluida la disponibilidad del código fuente correspondiente.
 
-1. **No code copied from other panels.** Compatibility is a black-box contract.
-2. **Control and data planes are separate processes.** PHP never carries video.
-3. **Every grant is signed, scoped and short-lived.**
-4. **Tenant isolation is enforced in the domain, not only in SQL filters.**
-5. **No untyped arrays across module boundaries.** DTOs and value objects.
-6. **Every endpoint has a contract test and every migration is reversible.**
-7. **Observability is part of the definition of done:** metrics, logs, traces.
-8. **Security defaults:** deny by default, SSRF allow-list, rate limits, audit log.
+Publica la revisión exacta desplegada, sus modificaciones y los scripts de construcción antes de ponerla a disposición de usuarios. El enlace visible al código debe apuntar al código real que estés ofreciendo; no despliegues cambios no publicados enlazando una versión antigua o privada.
 
-## License
-
-Proprietary. Copyright (c) 2026 TalaveraSama. All rights reserved.
-This repository contains no AGPL code. See [LICENSE](LICENSE).
+Este fork no representa ni implica patrocinio de Vateron Media. Utilízalo únicamente con contenido y servicios que tengas autorización para distribuir.
