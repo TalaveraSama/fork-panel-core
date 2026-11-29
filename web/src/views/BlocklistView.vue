@@ -66,6 +66,7 @@ onMounted(load)
             <option value="ua">User-agent regex</option>
             <option value="country">Country ISO</option>
             <option value="asn">ASN</option>
+            <option value="isp">ISP name</option>
           </select>
         </label>
         <label>

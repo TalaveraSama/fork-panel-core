@@ -91,13 +91,14 @@ final class StreamGrantController
         $userAgent = (string) $request->headers->get('User-Agent', '');
 
         $blockRules = $this->em->getRepository(BlockRule::class)->findBy(['enabled' => true], [], 500);
-        $geo = $blockRules === [] ? ['country' => null, 'asn' => null] : $this->geoIp->resolve($clientIp);
+        $geo = $blockRules === [] ? ['country' => null, 'asn' => null, 'isp' => null] : $this->geoIp->resolve($clientIp);
         foreach ($blockRules as $rule) {
             $blocked = match ($rule->type()) {
                 'ip' => AccessRuleMatcher::ipAllowed($clientIp, [$rule->value()]),
                 'ua' => AccessRuleMatcher::userAgentAllowed($userAgent, [$rule->value()]),
                 'country' => $geo['country'] !== null && strtoupper(trim($rule->value())) === $geo['country'],
                 'asn' => $geo['asn'] !== null && trim($rule->value()) === $geo['asn'],
+                'isp' => $geo['isp'] !== null && str_contains(mb_strtolower($geo['isp']), mb_strtolower(trim($rule->value()))),
                 default => false,
             };
             if ($blocked) {

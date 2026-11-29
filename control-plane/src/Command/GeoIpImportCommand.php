@@ -14,9 +14,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand(name: 'app:geoip:import', description: 'Import DB-IP Lite country and ASN CSV.gz files.')]
 final class GeoIpImportCommand extends Command
 {
-    private const COUNTRY_URL = 'https://download.db-ip.com/free/dbip-country-lite-2026-11.csv.gz';
-    private const ASN_URL = 'https://download.db-ip.com/free/dbip-asn-lite-2026-11.csv.gz';
-
     public function __construct(private readonly Connection $connection)
     {
         parent::__construct();
@@ -24,9 +21,20 @@ final class GeoIpImportCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('country', null, InputOption::VALUE_REQUIRED, 'Country CSV.gz path or URL', self::COUNTRY_URL)
-            ->addOption('asn', null, InputOption::VALUE_REQUIRED, 'ASN CSV.gz path or URL', self::ASN_URL)
-            ->addOption('chunk', null, InputOption::VALUE_REQUIRED, 'Rows per insert', '1000');
+        $month = gmdate('Y-m');
+        $this->addOption(
+            'country',
+            null,
+            InputOption::VALUE_REQUIRED,
+            'Country CSV.gz path or URL',
+            'https://download.db-ip.com/free/dbip-country-lite-' . $month . '.csv.gz'
+        )->addOption(
+            'asn',
+            null,
+            InputOption::VALUE_REQUIRED,
+            'ASN CSV.gz path or URL',
+            'https://download.db-ip.com/free/dbip-asn-lite-' . $month . '.csv.gz'
+        )->addOption('chunk', null, InputOption::VALUE_REQUIRED, 'Rows per insert', '1000');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int

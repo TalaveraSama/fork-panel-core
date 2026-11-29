@@ -29,7 +29,7 @@ Estados:
 | Líneas | CRUD, Argon2id, expiración, `max_connections` | Completo | — |
 | Líneas | Bouquets por línea | Completo | — |
 | Líneas | Límite de conexiones efectivo y rotación | Completo | Grant 429, heartbeat cliente/data plane, cierre y política rotate con expulsión de la sesión más antigua |
-| Líneas | Bloqueo por IP, país, ISP/ASN, user-agent | Completo | IP/CIDR, UA, país y ASN con base GeoIP local; falta ISP por nombre |
+| Líneas | Bloqueo por IP, país, ISP/ASN, user-agent | Completo | IP/CIDR, UA, país, ASN e ISP por nombre con GeoIP local |
 | Usuarios | Usuarios, resellers, wallet y créditos | Parcial | Falta auto-servicio reseller completo y grupos |
 | Tickets | Soporte con mensajes y estados | Parcial | Hilos, estados y UI propios; faltan asignación, notificaciones y adjuntos |
 | Auditoría | Log de acciones admin | Parcial | Mutaciones con actor/IP/estado, UI, exportación CSV y retención; faltan eventos de login |
@@ -60,7 +60,7 @@ Estados:
 | Operación | Updates y rollback del panel | Faltante | Canal de release, checksum y rollback |
 | Operación | Métricas Prometheus y alertas | Parcial | `/v1/stats`; falta exporter y reglas |
 | Seguridad | 2FA, rate limit login, bloqueo por fuerza bruta | Completo | TOTP con UI, códigos de recuperación de un solo uso, rate limit nginx y bloqueo 5/15 min |
-| Seguridad | Blocklist IP/ASN/UA | Completo | Blocklist global IP/CIDR, UA, país y ASN con base local DB-IP; falta ISP por nombre |
+| Seguridad | Blocklist IP/ASN/UA | Completo | Blocklist global IP/CIDR, UA, país, ASN e ISP con GeoIP local y refresco mensual |
 | Escala | HA multi-nodo y GeoDNS | Bloqueado | Requiere ≥2 servidores y DNS |
 | Calidad | Carga 500 sesiones / 1 Gbps | Bloqueado | Requiere hardware de prueba |
 

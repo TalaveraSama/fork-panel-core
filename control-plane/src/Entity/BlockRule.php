@@ -33,8 +33,8 @@ class BlockRule
 
     public function __construct(string $type, string $value, ?string $reason = null)
     {
-        if (!in_array($type, ['ip', 'ua', 'country', 'asn'], true)) {
-            throw new \InvalidArgumentException('Type must be ip, ua, country or asn.');
+        if (!in_array($type, ['ip', 'ua', 'country', 'asn', 'isp'], true)) {
+            throw new \InvalidArgumentException('Type must be ip, ua, country, asn or isp.');
         }
         $value = trim($value);
         if ($value === '' || mb_strlen($value) > 255) {

@@ -22,7 +22,7 @@ final class BlockRuleTest extends TestCase
     public function testRejectsInvalidTypeAndEmptyValue(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new BlockRule('country', 'ES');
+        new BlockRule('continent', 'EU');
     }
 
     public function testRejectsEmptyValue(): void
@@ -31,3 +31,4 @@ final class BlockRuleTest extends TestCase
         new BlockRule('ua', '   ');
     }
 }
+
