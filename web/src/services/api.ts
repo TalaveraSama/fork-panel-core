@@ -433,6 +433,8 @@ export const api = {
     request<{ size: number; url: string }>(`/api/v1/streams/${id}/thumbnail`, { method: 'POST' }),
   timeshiftGrant: (id: string) =>
     request<{ url: string; hours: number; expires_at: string }>(`/api/v1/streams/${id}/timeshift-grant`, { method: 'POST' }),
+  ingestInfo: (id: string) =>
+    request<{ key: string; rtmp_url: string; hls_url: string }>(`/api/v1/streams/${id}/ingest`),
   thumbnailBlob: async (id: string): Promise<Blob> => {
     const token = localStorage.getItem('fpc_token')
     const response = await fetch(`${API_BASE}/api/v1/streams/${id}/thumbnail`, {

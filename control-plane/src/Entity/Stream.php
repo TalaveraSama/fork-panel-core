@@ -72,6 +72,9 @@ class Stream
     #[ORM\Column(name: 'timeshift_hours', type: 'smallint', options: ['default' => 2])]
     private int $timeshiftHours = 2;
 
+    #[ORM\Column(name: 'ingest_key', type: 'string', length: 64, nullable: true, unique: true)]
+    private ?string $ingestKey = null;
+
     public function __construct(Tenant $tenant, string $name, string $kind, string $sourceUrl)
     {
         if (!in_array($kind, self::KINDS, true)) {
@@ -249,6 +252,21 @@ class Stream
         $this->timeshiftEnabled = $enabled;
         $this->timeshiftHours = $hours;
         $this->touch();
+    }
+
+    public function ingestKey(): ?string
+    {
+        return $this->ingestKey;
+    }
+
+    public function ensureIngestKey(): string
+    {
+        if ($this->ingestKey === null) {
+            $this->ingestKey = bin2hex(random_bytes(16));
+            $this->touch();
+        }
+
+        return $this->ingestKey;
     }
 
     public function disable(): void

@@ -129,6 +129,16 @@ async function timeshift(stream: Stream): Promise<void> {
   }
 }
 
+async function ingest(stream: Stream): Promise<void> {
+  try {
+    const info = await api.ingestInfo(stream.id)
+    await navigator.clipboard?.writeText(info.rtmp_url)
+    window.alert(`RTMP ingest:\n${info.rtmp_url}\nHLS: ${info.hls_url}`)
+  } catch (exception) {
+    error.value = exception instanceof Error ? exception.message : 'Ingest unavailable'
+  }
+}
+
 async function saveEdit(): Promise<void> {
   if (!editing.value) return
   error.value = ''
@@ -228,6 +238,7 @@ onMounted(load)
                 {{ thumbBusy.includes(stream.id) ? 'Generating…' : 'Thumb' }}
               </button>
               <button class="link-button" @click="timeshift(stream)">Timeshift</button>
+              <button class="link-button" @click="ingest(stream)">RTMP</button>
               <button class="link-button" @click="toggle(stream)">{{ stream.enabled ? 'Disable' : 'Enable' }}</button>
               <button class="link-button danger" @click="remove(stream)">Delete</button>
             </td>

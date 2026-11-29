@@ -43,7 +43,7 @@ Estados:
 | VOD | Grabaciones programadas | Completo | Programación, ejecución ffmpeg, estado, descarga, borrado y comando de retención; verificado en VPS |
 | Motor | Copia/transcode FFmpeg, progreso, backoff | Completo | — |
 | Motor | Cola VOD y MP4 fast-start | Completo | — |
-| Motor | Ingesta RTMP | Faltante | Endpoint de publicación y conversión a HLS |
+| Motor | Ingesta RTMP | Completo | nginx-rtmp por stream key, autorización on_publish y HLS; verificado con testsrc |
 | Motor | Miniaturas de streams | Completo | Generación ffmpeg, JPEG 320 px, API autenticada y vista previa en UI |
 | Motor | Subtítulos | Faltante | Ingesta, almacenamiento y entrega HLS |
 | Entrega | Gateway HLS, caché, Range, SSRF | Completo | — |
