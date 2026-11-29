@@ -491,6 +491,7 @@ export const api = {
   updateServer: (id: string, body: Record<string, unknown>) =>
     request<Server>(`/api/v1/servers/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteServer: (id: string) => request<void>(`/api/v1/servers/${id}`, { method: 'DELETE' }),
+  drainServer: (id: string) => request<Server>(`/api/v1/servers/${id}/drain`, { method: 'POST' }),
   tickets: () => request<{ data: Ticket[] }>('/api/v1/tickets'),
   ticket: (id: string) => request<TicketDetail>(`/api/v1/tickets/${id}`),
   createTicket: (body: Record<string, unknown>) =>

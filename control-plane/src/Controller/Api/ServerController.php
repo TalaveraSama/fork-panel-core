@@ -40,6 +40,9 @@ final class ServerController
 
         $servers = $this->em->getRepository(Server::class)->findBy(['enabled' => true], ['name' => 'ASC']);
         foreach ($servers as $server) {
+            if ($server->role() === 'main' && $this->lbMainUrl !== '') {
+                continue;
+            }
             if (!$server->healthy()) {
                 continue;
             }
@@ -159,6 +162,19 @@ final class ServerController
         $this->em->flush();
 
         return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+    }
+
+    #[Route('/api/v1/servers/{id}/drain', name: 'api_servers_drain', methods: ['POST'])]
+    public function drain(string $id): JsonResponse
+    {
+        $server = $this->find($id);
+        if ($server === null) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Server not found.');
+        }
+        $server->setEnabled(false);
+        $this->em->flush();
+
+        return new JsonResponse($this->present($server));
     }
 
     #[Route('/api/v1/servers/{id}/heartbeat', name: 'api_servers_heartbeat', methods: ['POST'])]

@@ -39,6 +39,12 @@ async function toggle(server: Server): Promise<void> {
   await load()
 }
 
+async function drain(server: Server): Promise<void> {
+  if (!window.confirm(`Drain ${server.name}? The LB stops sending traffic to it.`)) return
+  await api.drainServer(server.id)
+  await load()
+}
+
 async function destroy(server: Server): Promise<void> {
   if (!window.confirm(`Delete server ${server.name}?`)) return
   await api.deleteServer(server.id)
@@ -117,6 +123,7 @@ onMounted(load)
             <td>{{ heartbeat(server) }}</td>
             <td class="right">
               <button class="small" @click="toggle(server)">{{ server.enabled ? 'Disable' : 'Enable' }}</button>
+              <button class="small" @click="drain(server)">Drain</button>
               <button class="small danger" @click="destroy(server)">Delete</button>
             </td>
           </tr>
