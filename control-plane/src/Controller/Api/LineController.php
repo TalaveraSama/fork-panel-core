@@ -91,6 +91,9 @@ final class LineController
             if (isset($data['connection_policy'])) {
                 $line->setConnectionPolicy((string) $data['connection_policy']);
             }
+            if (array_key_exists('mac_address', $data)) {
+                $line->setMacAddress($data['mac_address'] !== null ? (string) $data['mac_address'] : null);
+            }
         } catch (\InvalidArgumentException $exception) {
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
         }
@@ -214,6 +217,13 @@ final class LineController
         if (isset($data['connection_policy'])) {
             try {
                 $line->setConnectionPolicy((string) $data['connection_policy']);
+            } catch (\InvalidArgumentException $exception) {
+                return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
+            }
+        }
+        if (array_key_exists('mac_address', $data)) {
+            try {
+                $line->setMacAddress($data['mac_address'] !== null ? (string) $data['mac_address'] : null);
             } catch (\InvalidArgumentException $exception) {
                 return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
             }
@@ -364,6 +374,7 @@ final class LineController
             'access_token' => $line->accessToken(),
             'max_connections' => $line->maxConnections(),
             'connection_policy' => $line->connectionPolicy(),
+            'mac_address' => $line->macAddress(),
             'allowed_ips' => $line->allowedIps(),
             'allowed_user_agents' => $line->allowedUserAgents(),
             'expires_at' => $line->expiresAt()?->format(\DATE_ATOM),

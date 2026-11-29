@@ -88,6 +88,10 @@ services:
         arguments:
             $secret: '%env(STREAM_GRANT_SECRET)%'
 
+    App\Service\StalkerTokenService:
+        arguments:
+            $secret: '%env(STREAM_GRANT_SECRET)%'
+
     App\Controller\Api\TimeshiftController:
         arguments:
             $archiveDir: '%kernel.project_dir%/var/timeshift'

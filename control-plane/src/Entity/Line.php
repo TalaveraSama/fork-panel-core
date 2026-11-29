@@ -33,6 +33,9 @@ class Line
     #[ORM\Column(name: 'access_token', type: 'string', length: 32, unique: true)]
     private string $accessToken;
 
+    #[ORM\Column(name: 'mac_address', type: 'string', length: 32, nullable: true)]
+    private ?string $macAddress = null;
+
     #[ORM\Column(name: 'max_connections', type: 'smallint')]
     private int $maxConnections;
 
@@ -189,6 +192,25 @@ class Line
     public function accessToken(): string
     {
         return $this->accessToken;
+    }
+
+    public function macAddress(): ?string
+    {
+        return $this->macAddress;
+    }
+
+    public function setMacAddress(?string $mac): void
+    {
+        if ($mac === null || trim($mac) === '') {
+            $this->macAddress = null;
+
+            return;
+        }
+        $normalized = strtoupper(str_replace('-', ':', trim($mac)));
+        if (!preg_match('/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/', $normalized)) {
+            throw new \InvalidArgumentException('MAC address must be AA:BB:CC:DD:EE:FF.');
+        }
+        $this->macAddress = $normalized;
     }
 
     public function regenerateAccessToken(): string
