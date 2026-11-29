@@ -58,7 +58,7 @@ Estados:
 | Facturación | Planes, facturas, wallet | Parcial | Planes, facturas, impuestos, renovación, PDF, webhook HMAC y reembolsos; falta proveedor concreto |
 | Módulos | Registro de módulos | Parcial | Falta instalar/actualizar/desinstalar con firma |
 | Operación | Backups PostgreSQL y verificación | Parcial | `pg_dump`, listado, descarga y `pg_restore --list`; faltan cifrado, timer y simulacro de restore |
-| Operación | Updates y rollback del panel | Parcial | Versión, backups, verificación y modo mantenimiento; faltan canal de release, checksum y rollback automático |
+| Operación | Updates y rollback del panel | Parcial | Versión, backups, verificación, mantenimiento y manifiesto firmado con checksums; falta aplicar release y rollback automático |
 | Operación | Métricas Prometheus y alertas | Completo | `/api/v1/metrics` con token + reglas en `deploy/prometheus/` |
 | Seguridad | 2FA, rate limit login, bloqueo por fuerza bruta | Completo | TOTP con UI, códigos de recuperación de un solo uso, rate limit nginx y bloqueo 5/15 min |
 | Seguridad | Blocklist IP/ASN/UA | Completo | Blocklist global IP/CIDR, UA, país, ASN e ISP con GeoIP local y refresco mensual |

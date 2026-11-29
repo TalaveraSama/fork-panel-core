@@ -7,6 +7,7 @@ namespace App\Controller\Api;
 use App\Entity\User;
 use App\Service\BackupService;
 use App\Service\MaintenanceService;
+use App\Service\ReleaseService;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -20,7 +21,32 @@ final class SystemController
         private readonly BackupService $backups,
         private readonly Security $security,
         private readonly MaintenanceService $maintenance,
+        private readonly ReleaseService $releases,
     ) {
+    }
+
+    #[Route('/api/v1/system/release', name: 'api_system_release', methods: ['GET'])]
+    public function release(): JsonResponse
+    {
+        if (!$this->admin()) {
+            return new JsonResponse(['detail' => 'Owner or admin role required.'], 403);
+        }
+
+        return new JsonResponse($this->releases->signed());
+    }
+
+    #[Route('/api/v1/system/release/verify', name: 'api_system_release_verify', methods: ['POST'])]
+    public function verifyRelease(\Symfony\Component\HttpFoundation\Request $request): JsonResponse
+    {
+        if (!$this->admin()) {
+            return new JsonResponse(['detail' => 'Owner or admin role required.'], 403);
+        }
+        $data = json_decode($request->getContent(), true);
+        if (!is_array($data)) {
+            return new JsonResponse(['valid' => false, 'detail' => 'Invalid JSON body.'], 422);
+        }
+
+        return new JsonResponse(['valid' => $this->releases->verify($data)]);
     }
 
     #[Route('/api/v1/system/version', name: 'api_system_version', methods: ['GET'])]

@@ -84,6 +84,11 @@ services:
         arguments:
             $flagFile: '%kernel.project_dir%/var/maintenance.flag'
 
+    App\Service\ReleaseService:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+            $secret: '%env(default::RELEASE_SECRET)%'
+
     App\Service\TimeshiftTokenService:
         arguments:
             $secret: '%env(STREAM_GRANT_SECRET)%'
