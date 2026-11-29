@@ -31,7 +31,7 @@ Estados:
 | Líneas | Límite de conexiones efectivo y rotación | Completo | Grant 429, heartbeat cliente/data plane, cierre y política rotate con expulsión de la sesión más antigua |
 | Líneas | Bloqueo por IP, país, ISP/ASN, user-agent | Completo | IP/CIDR, UA, país, ASN e ISP por nombre con GeoIP local |
 | Usuarios | Usuarios, resellers, wallet y créditos | Parcial | Falta auto-servicio reseller completo y grupos |
-| Tickets | Soporte con mensajes y estados | Parcial | Hilos, estados, adjuntos y asignación; faltan notificaciones |
+| Tickets | Soporte con mensajes y estados | Parcial | Hilos, estados, adjuntos, asignación y notificaciones in-app; faltan email/push |
 | Auditoría | Log de acciones admin | Parcial | Mutaciones con actor/IP/estado, UI, exportación CSV y retención; faltan eventos de login |
 | Catálogo | Streams live/movie/series | Completo | — |
 | Catálogo | Categorías y orden | Parcial | Falta CRUD de categorías y orden estable |

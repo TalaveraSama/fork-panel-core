@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import GlobalSearch from './components/GlobalSearch.vue'
+import NotificationBell from './components/NotificationBell.vue'
 import { applyTheme, storedTheme, type Theme } from './theme'
 
 const auth = useAuthStore()
@@ -91,6 +92,9 @@ function logout(): void {
         </li>
       </ul>
       <ul class="navbar-nav ml-auto align-items-center">
+        <li class="nav-item d-flex align-items-center">
+          <NotificationBell />
+        </li>
         <li class="nav-item d-none d-md-inline-block">
           <span class="nav-link text-muted">tenant {{ auth.user?.tenant?.slice(0, 8) }}</span>
         </li>

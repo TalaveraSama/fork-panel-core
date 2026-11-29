@@ -7,6 +7,7 @@ namespace App\Controller\Api;
 use App\Entity\Ticket;
 use App\Entity\TicketMessage;
 use App\Entity\User;
+use App\Security\NotificationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -20,6 +21,7 @@ final class TicketController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
+        private readonly NotificationService $notifications,
     ) {
     }
 
@@ -65,6 +67,9 @@ final class TicketController
         $this->em->persist($ticket);
         $this->em->persist($message);
         $this->em->flush();
+        foreach ($this->notifications->managers($user->tenant(), $user) as $manager) {
+            $this->notifications->notify($manager, 'ticket', 'New ticket: ' . $ticket->subject(), $user->email() . ' opened a ticket.');
+        }
 
         return new JsonResponse($this->present($ticket) + ['messages' => [$this->message($message)]], Response::HTTP_CREATED);
     }
@@ -105,6 +110,16 @@ final class TicketController
         $ticket->touch();
         $this->em->persist($message);
         $this->em->flush();
+        $recipients = [];
+        if ($ticket->author()->id()->toRfc4122() !== $user->id()->toRfc4122()) {
+            $recipients[$ticket->author()->id()->toRfc4122()] = $ticket->author();
+        }
+        if ($ticket->assignee() !== null && $ticket->assignee()->id()->toRfc4122() !== $user->id()->toRfc4122()) {
+            $recipients[$ticket->assignee()->id()->toRfc4122()] = $ticket->assignee();
+        }
+        foreach ($recipients as $recipient) {
+            $this->notifications->notify($recipient, 'ticket', 'Reply on: ' . $ticket->subject(), mb_substr($message->body(), 0, 200));
+        }
 
         return new JsonResponse($this->message($message), Response::HTTP_CREATED);
     }
@@ -153,6 +168,9 @@ final class TicketController
         }
 
         $this->em->flush();
+        if (array_key_exists('assignee_id', $data) && $ticket->assignee() !== null) {
+            $this->notifications->notify($ticket->assignee(), 'ticket', 'Ticket assigned: ' . $ticket->subject(), 'Assigned by ' . ($this->user()?->email() ?? 'system'));
+        }
 
         return new JsonResponse($this->present($ticket));
     }

@@ -61,6 +61,15 @@ export interface TicketMessage {
   created_at: string
 }
 
+export interface Notification {
+  id: string
+  type: string
+  title: string
+  body: string | null
+  read: boolean
+  created_at: string
+}
+
 export interface TicketAttachment {
   id: string
   file_name: string
@@ -543,6 +552,9 @@ export const api = {
     if (!response.ok) throw new Error('Download failed')
     return response.blob()
   },
+  notifications: () => request<{ unread: number; data: Notification[] }>('/api/v1/notifications'),
+  readNotification: (id: string) => request<{ read: boolean }>(`/api/v1/notifications/${id}/read`, { method: 'POST' }),
+  readAllNotifications: () => request<{ updated: number }>('/api/v1/notifications/read-all', { method: 'POST' }),
   audit: (limit = 100) => request<{ data: AuditEntry[] }>(`/api/v1/audit?limit=${limit}`),
   auditExport: async (): Promise<Blob> => {
     const token = localStorage.getItem('fpc_token')
