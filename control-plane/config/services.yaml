@@ -96,6 +96,10 @@ services:
         arguments:
             $archiveDir: '%kernel.project_dir%/var/timeshift'
 
+    App\Controller\Compat\XtreamController:
+        arguments:
+            $timeshiftDir: '%kernel.project_dir%/var/timeshift'
+
     App\Command\TimeshiftRunnerCommand:
         arguments:
             $archiveDir: '%kernel.project_dir%/var/timeshift'

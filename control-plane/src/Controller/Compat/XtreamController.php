@@ -10,6 +10,7 @@ use App\Entity\LineBouquet;
 use App\Entity\BouquetItem;
 use App\Entity\Stream;
 use App\Streaming\StreamGrantService;
+use App\Service\TimeshiftTokenService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -26,6 +27,8 @@ final class XtreamController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly StreamGrantService $grants,
+        private readonly TimeshiftTokenService $timeshiftTokens,
+        private readonly string $timeshiftDir,
     ) {
     }
 
@@ -215,6 +218,26 @@ final class XtreamController
         $grant = $this->grants->issue($stream, $line);
 
         return new RedirectResponse($grant['url'], 302);
+    }
+
+    #[Route('/timeshift/{username}/{password}/{duration}/{start}/{file}', name: 'xtream_timeshift', methods: ['GET'])]
+    public function timeshift(string $username, string $password, string $duration, string $start, string $file): Response
+    {
+        $line = $this->lineByCredentials($username, $password);
+        if ($line === null) {
+            return new Response('Not found', 404);
+        }
+        $stream = $this->streamFromFile($line, $file, 'live');
+        if ($stream === null || !$stream->timeshiftEnabled()) {
+            return new Response('Not found', 404);
+        }
+        if (!is_file($this->timeshiftDir . '/' . $stream->id()->toRfc4122() . '/index.m3u8')) {
+            return new Response('Timeshift archive not ready', 404);
+        }
+        $token = $this->timeshiftTokens->issue($stream);
+        // duration/start are accepted for Xtream compatibility; the archive
+        // window is bounded by the stream's timeshift_hours setting.
+        return new RedirectResponse('/api/v1/timeshift/' . $token . '/index.m3u8', 302);
     }
 
     #[Route('/live/{username}/{password}/{file}', name: 'xtream_live_legacy', methods: ['GET'])]
