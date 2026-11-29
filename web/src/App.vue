@@ -38,6 +38,7 @@ const pageTitle = computed(() => {
     recordings: 'Recordings',
     providers: 'Providers',
     categories: 'Categories',
+    groups: 'Groups',
     lines: 'Lines',
     streams: 'Streams',
     movies: 'Movies',
@@ -211,6 +212,11 @@ function logout(): void {
             <li v-if="canManage" class="nav-item">
               <router-link to="/users" class="nav-link" :class="{ active: isActive('/users') }">
                 <i class="nav-icon fas fa-user-cog"></i><p>Users</p>
+              </router-link>
+            </li>
+            <li v-if="canManage" class="nav-item">
+              <router-link to="/groups" class="nav-link" :class="{ active: isActive('/groups') }">
+                <i class="nav-icon fas fa-users-cog"></i><p>Groups</p>
               </router-link>
             </li>
             <li v-if="canSupport" class="nav-item">

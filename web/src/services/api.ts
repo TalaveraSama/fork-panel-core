@@ -77,6 +77,14 @@ export interface Category {
   created_at: string
 }
 
+export interface UserGroup {
+  id: string
+  name: string
+  permissions: string[]
+  members: string[]
+  created_at: string
+}
+
 export interface Provider {
   id: string
   name: string
@@ -577,6 +585,14 @@ export const api = {
     request<{ data: Array<{ id: string; email: string; role: string; enabled: boolean; credit_cents: number; created_at: string }>; meta: { page: number; per_page: number; total: number } }>(
       `/api/v1/users?page=${page}&per_page=${perPage}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
     ),
+  groups: () => request<{ data: UserGroup[] }>('/api/v1/groups'),
+  createGroup: (name: string, permissions: string[]) =>
+    request<UserGroup>('/api/v1/groups', { method: 'POST', body: JSON.stringify({ name, permissions }) }),
+  deleteGroup: (id: string) => request<void>(`/api/v1/groups/${id}`, { method: 'DELETE' }),
+  assignGroup: (id: string, userId: string) =>
+    request<{ assigned: boolean }>(`/api/v1/groups/${id}/users/${userId}`, { method: 'POST' }),
+  unassignGroup: (id: string, userId: string) =>
+    request<{ assigned: boolean }>(`/api/v1/groups/${id}/users/${userId}`, { method: 'DELETE' }),
   bulkUsers: (ids: string[], action: 'enable' | 'disable') =>
     request<{ updated: number; skipped: number; action: string }>('/api/v1/users/bulk', {
       method: 'POST',

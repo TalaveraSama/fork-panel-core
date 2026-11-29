@@ -25,7 +25,7 @@ Estados:
 | Área | Capacidad | Estado | Hueco / criterio de aceptación |
 |---|---|---|---|
 | Identidad | Login JWT, `/auth/me` | Completo | — |
-| Identidad | Tenants y RBAC owner/admin/reseller | Parcial | Matriz de permisos con soporte (tickets/auditoría) y endpoint `/auth/permissions`; faltan grupos |
+| Identidad | Tenants y RBAC owner/admin/reseller | Completo | Roles, grupos con permisos extra, endpoint `/auth/permissions` y soporte limitado verificado |
 | Líneas | CRUD, Argon2id, expiración, `max_connections` | Completo | — |
 | Líneas | Bouquets por línea | Completo | — |
 | Líneas | Límite de conexiones efectivo y rotación | Completo | Grant 429, heartbeat cliente/data plane, cierre y política rotate con expulsión de la sesión más antigua |

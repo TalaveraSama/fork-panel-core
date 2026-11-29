@@ -37,6 +37,11 @@ final class PermissionService
                 $permissions[$permission] = true;
             }
         }
+        foreach ($user->groups() as $group) {
+            foreach ($group->permissions() as $permission) {
+                $permissions[$permission] = true;
+            }
+        }
 
         return array_keys($permissions);
     }

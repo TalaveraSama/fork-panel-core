@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\UserRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -47,6 +49,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
+    #[ORM\ManyToMany(targetEntity: UserGroup::class)]
+    #[ORM\JoinTable(name: 'user_group_members')]
+    #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'group_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    private Collection $groups;
+
     public function __construct(Tenant $tenant, string $email, string $passwordHash, array $roles = [])
     {
         $this->id = Uuid::v7();
@@ -54,6 +62,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->email = mb_strtolower(trim($email));
         $this->passwordHash = $passwordHash;
         $this->roles = array_values(array_unique($roles));
+        $this->groups = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
     }
 
@@ -132,6 +141,26 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setTotpEnabled(bool $enabled): void
     {
         $this->totpEnabled = $enabled;
+    }
+
+    /**
+     * @return list<UserGroup>
+     */
+    public function groups(): array
+    {
+        return $this->groups->toArray();
+    }
+
+    public function addGroup(UserGroup $group): void
+    {
+        if (!$this->groups->contains($group)) {
+            $this->groups->add($group);
+        }
+    }
+
+    public function removeGroup(UserGroup $group): void
+    {
+        $this->groups->removeElement($group);
     }
 
     public function creditCents(): int
