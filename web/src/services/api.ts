@@ -61,6 +61,12 @@ export interface TicketMessage {
   created_at: string
 }
 
+export interface BackupFile {
+  name: string
+  size: number
+  created_at: string
+}
+
 export interface Notification {
   id: string
   type: string
@@ -555,6 +561,17 @@ export const api = {
   notifications: () => request<{ unread: number; data: Notification[] }>('/api/v1/notifications'),
   readNotification: (id: string) => request<{ read: boolean }>(`/api/v1/notifications/${id}/read`, { method: 'POST' }),
   readAllNotifications: () => request<{ updated: number }>('/api/v1/notifications/read-all', { method: 'POST' }),
+  systemVersion: () => request<{ version: string; php: string; time: string }>('/api/v1/system/version'),
+  backups: () => request<{ data: BackupFile[] }>('/api/v1/system/backups'),
+  createBackup: () => request<BackupFile>('/api/v1/system/backups', { method: 'POST' }),
+  downloadBackup: async (name: string): Promise<Blob> => {
+    const token = localStorage.getItem('fpc_token')
+    const response = await fetch(`${API_BASE}/api/v1/system/backups/${encodeURIComponent(name)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!response.ok) throw new Error('Download failed')
+    return response.blob()
+  },
   audit: (limit = 100) => request<{ data: AuditEntry[] }>(`/api/v1/audit?limit=${limit}`),
   auditExport: async (): Promise<Blob> => {
     const token = localStorage.getItem('fpc_token')

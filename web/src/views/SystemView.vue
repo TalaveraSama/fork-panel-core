@@ -1,0 +1,80 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { api, type BackupFile } from '../services/api'
+
+const version = ref('')
+const php = ref('')
+const backups = ref<BackupFile[]>([])
+const error = ref('')
+const busy = ref(false)
+
+async function load(): Promise<void> {
+  try {
+    const info = await api.systemVersion()
+    version.value = info.version
+    php.value = info.php
+    backups.value = (await api.backups()).data
+  } catch (exception) {
+    error.value = exception instanceof Error ? exception.message : 'Failed to load system info'
+  }
+}
+
+async function create(): Promise<void> {
+  busy.value = true
+  try {
+    await api.createBackup()
+    await load()
+  } catch (exception) {
+    error.value = exception instanceof Error ? exception.message : 'Backup failed'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function download(file: BackupFile): Promise<void> {
+  const blob = await api.downloadBackup(file.name)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = file.name
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
+function size(bytes: number): string {
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <section class="stack">
+    <div v-if="error" class="error">{{ error }}</div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>System</h2>
+          <p class="muted">Version {{ version }} · PHP {{ php }}</p>
+        </div>
+        <button class="primary" :disabled="busy" @click="create">{{ busy ? 'Creating…' : 'Create backup' }}</button>
+      </div>
+      <p class="muted">Backups are PostgreSQL custom dumps stored locally. Download them before a release.</p>
+    </div>
+
+    <div class="card">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Size</th><th>Created</th><th class="right">Actions</th></tr></thead>
+        <tbody>
+          <tr v-for="file in backups" :key="file.name">
+            <td><code>{{ file.name }}</code></td>
+            <td>{{ size(file.size) }}</td>
+            <td>{{ new Date(file.created_at).toLocaleString() }}</td>
+            <td class="right"><button class="small" @click="download(file)">Download</button></td>
+          </tr>
+          <tr v-if="backups.length === 0"><td colspan="4" class="muted">No backups yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</template>

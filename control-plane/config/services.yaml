@@ -63,6 +63,11 @@ services:
         arguments:
             $metricsToken: '%env(default::METRICS_TOKEN)%'
 
+    App\Service\BackupService:
+        arguments:
+            $databaseUrl: '%env(DATABASE_URL)%'
+            $backupDir: '%kernel.project_dir%/var/backups'
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'
