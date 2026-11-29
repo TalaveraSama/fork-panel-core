@@ -72,6 +72,10 @@ services:
         arguments:
             $recordingsDir: '%kernel.project_dir%/var/recordings'
 
+    App\Controller\Api\RecordingController:
+        arguments:
+            $recordingsDir: '%kernel.project_dir%/var/recordings'
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'

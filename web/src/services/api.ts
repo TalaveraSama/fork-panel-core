@@ -579,6 +579,15 @@ export const api = {
     request<Recording>('/api/v1/recordings', { method: 'POST', body: JSON.stringify(body) }),
   cancelRecording: (id: string) =>
     request<Recording>(`/api/v1/recordings/${id}/cancel`, { method: 'POST' }),
+  deleteRecording: (id: string) => request<void>(`/api/v1/recordings/${id}`, { method: 'DELETE' }),
+  downloadRecording: async (id: string): Promise<Blob> => {
+    const token = localStorage.getItem('fpc_token')
+    const response = await fetch(`${API_BASE}/api/v1/recordings/${id}/download`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!response.ok) throw new Error('Download failed')
+    return response.blob()
+  },
   backups: () => request<{ data: BackupFile[] }>('/api/v1/system/backups'),
   createBackup: () => request<BackupFile>('/api/v1/system/backups', { method: 'POST' }),
   verifyBackup: (name: string) =>

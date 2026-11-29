@@ -9,9 +9,11 @@ use App\Entity\Stream;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Uid\Uuid;
 
@@ -20,6 +22,7 @@ final class RecordingController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
+        private readonly string $recordingsDir,
     ) {
     }
 
@@ -73,6 +76,48 @@ final class RecordingController
         return new JsonResponse($this->present($recording), 201);
     }
 
+    #[Route('/api/v1/recordings/{id}/download', name: 'api_recordings_download', methods: ['GET'])]
+    public function download(string $id): Response
+    {
+        $user = $this->user();
+        if ($user === null || !$this->security->isGranted('ROLE_ADMIN')) {
+            return new JsonResponse(['detail' => 'Owner or admin role required.'], 403);
+        }
+        $recording = $this->find($id, $user);
+        if ($recording === null) {
+            return new JsonResponse(['detail' => 'Recording not found.'], 404);
+        }
+        $path = $recording->outputPath();
+        if ($path === null || !is_file($path)) {
+            return new JsonResponse(['detail' => 'Recording file missing.'], 404);
+        }
+        $response = new BinaryFileResponse($path);
+        $response->headers->set('Content-Type', 'video/mp2t');
+        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, 'recording-' . $recording->id()->toRfc4122() . '.ts');
+
+        return $response;
+    }
+
+    #[Route('/api/v1/recordings/{id}', name: 'api_recordings_delete', methods: ['DELETE'])]
+    public function delete(string $id): JsonResponse
+    {
+        $user = $this->user();
+        if ($user === null || !$this->security->isGranted('ROLE_ADMIN')) {
+            return new JsonResponse(['detail' => 'Owner or admin role required.'], 403);
+        }
+        $recording = $this->find($id, $user);
+        if ($recording === null) {
+            return new JsonResponse(['detail' => 'Recording not found.'], 404);
+        }
+        if ($recording->outputPath() !== null && is_file($recording->outputPath())) {
+            @unlink($recording->outputPath());
+        }
+        $this->em->remove($recording);
+        $this->em->flush();
+
+        return new JsonResponse(null, 204);
+    }
+
     #[Route('/api/v1/recordings/{id}/cancel', name: 'api_recordings_cancel', methods: ['POST'])]
     public function cancel(string $id): JsonResponse
     {
@@ -119,5 +164,16 @@ final class RecordingController
         $user = $this->security->getUser();
 
         return $user instanceof User ? $user : null;
+    }
+
+    private function find(string $id, User $user): ?Recording
+    {
+        try {
+            $recording = $this->em->find(Recording::class, Uuid::fromString($id));
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+
+        return $recording instanceof Recording && $recording->tenant()->id()->equals($user->tenant()->id()) ? $recording : null;
     }
 }

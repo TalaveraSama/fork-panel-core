@@ -33,6 +33,21 @@ async function cancel(recording: Recording): Promise<void> {
   await load()
 }
 
+async function download(recording: Recording): Promise<void> {
+  const blob = await api.downloadRecording(recording.id)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = `recording-${recording.id}.ts`
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
+async function destroy(recording: Recording): Promise<void> {
+  if (!window.confirm(`Delete recording of ${recording.stream} and its file?`)) return
+  await api.deleteRecording(recording.id)
+  await load()
+}
+
 onMounted(load)
 </script>
 
@@ -74,7 +89,9 @@ onMounted(load)
             <td>{{ recording.duration_seconds }} s</td>
             <td><span :class="['pill', recording.status === 'completed' ? 'ok' : recording.status === 'failed' ? 'danger' : 'warn']">{{ recording.status }}</span></td>
             <td class="right">
+              <button v-if="recording.status === 'completed'" class="small" @click="download(recording)">Download</button>
               <button v-if="recording.status === 'scheduled'" class="small danger" @click="cancel(recording)">Cancel</button>
+              <button v-if="recording.status !== 'running'" class="small danger" @click="destroy(recording)">Delete</button>
               <small v-if="recording.error" class="muted">{{ recording.error }}</small>
             </td>
           </tr>
