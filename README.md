@@ -12,7 +12,7 @@ Fork personalizado de [XC_VM, de Vateron Media](https://github.com/Vateron-Media
 - Enlace al código fuente del fork en acceso, pies de página y portal; atribución original a Vateron Media y AGPL conservada.
 - Instalador que exige un paquete local del fork y no descarga el panel original como sustituto.
 - Paquetes con `LICENSE`, `NOTICE`, procedencia y sumas SHA-256.
-- CI propia, sin despliegues automáticos ni publicaciones. Las automatizaciones originales quedan archivadas en `docs/upstream-workflows/`.
+- CI propia, sin despliegues a servidores. La publicación de una pre-release requiere una solicitud explícita y todas las comprobaciones aprobadas. Las automatizaciones originales quedan archivadas en `docs/upstream-workflows/`.
 
 El nombre configurado por el administrador en `settings.server_name` tiene prioridad. Se conservan los identificadores técnicos de XC_VM: namespaces PHP, protocolos, nombres de paquetes, servicios, usuario `xc_vm` y rutas `/home/xc_vm`. No se eliminan controles de licencia, activación ni integridad.
 
@@ -42,6 +42,8 @@ bash scripts/package-release.sh
 ```
 
 Genera MAIN, LB, instalador, documentación, código fuente completo y manifiesto SHA-256 en `dist/`. No publica ni instala nada por sí mismo.
+
+El workflow `Fork Panel Core` puede publicar desde la rama de esta personalización con `workflow_dispatch` y `publish_release=true`, o con un push cuyo mensaje de commit comience por `release: publish `. El job de publicación depende de todas las comprobaciones, crea un borrador, verifica el SHA-256 de cada archivo subido y solo después lo hace público como pre-release, sin cambiar la release estable `latest`. Nunca sobrescribe una release existente.
 
 ## Construir el paquete personalizado
 

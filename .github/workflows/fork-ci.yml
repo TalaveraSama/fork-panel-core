@@ -1,5 +1,14 @@
 name: Fork Panel Core
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish the VERSION prerelease after all checks pass'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -58,3 +67,52 @@ jobs:
                           text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
                           print('::error title=PHPUnit::' + text)
           PY
+
+  publish:
+    needs: checks
+    if: >-
+      github.repository == 'TalaveraSama/fork-panel-core' &&
+      github.ref == 'refs/heads/arena/dd4d532c-fork-panel-core' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.publish_release) ||
+       (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: publish ')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build from the verified commit
+        run: bash scripts/package-release.sh
+      - name: Create draft and upload complete assets
+        run: |
+          tag="v$(cat VERSION)"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to replace it." >&2
+            exit 1
+          fi
+          gh release create "$tag" dist/* \
+            --target "$GITHUB_SHA" --draft --prerelease \
+            --title "Fork Panel Core $tag — instalable XC_VM (preliminar)" \
+            --notes-file docs/RELEASE_NOTES.md
+      - name: Verify every uploaded asset before publishing
+        run: |
+          gh api "repos/$GH_REPO/releases/tags/v$(cat VERSION)" > "$RUNNER_TEMP/release.json"
+          python3 - <<'PYVERIFY'
+          import hashlib, json, os
+          from pathlib import Path
+          release = json.loads((Path(os.environ['RUNNER_TEMP']) / 'release.json').read_text())
+          assert release['draft'], 'Expected a draft before verification'
+          local = {p.name: p for p in Path('dist').iterdir() if p.is_file()}
+          assets = {a['name']: a for a in release['assets']}
+          assert local.keys() == assets.keys(), 'Incomplete asset set'
+          for name, path in local.items():
+              expected = 'sha256:' + hashlib.sha256(path.read_bytes()).hexdigest()
+              assert assets[name]['state'] == 'uploaded', name
+              assert assets[name]['digest'] == expected, name
+          print('All uploaded asset SHA-256 digests match the verified local build.')
+          PYVERIFY
+      - name: Publish prerelease without changing latest stable
+        run: |
+          gh release edit "v$(cat VERSION)" --draft=false --prerelease --latest=false

@@ -81,3 +81,4 @@ ADDED scripts/package-release.sh
 ADDED docs/INSTALL.md
 MODIFIED src/Public/Views/admin/vod_import_logs.php
 ADDED tests/fork/test_view_escape.py
+ADDED docs/RELEASE_NOTES.md
