@@ -26,6 +26,7 @@ const pageTitle = computed(() => {
   const titles: Record<string, string> = {
     dashboard: 'Dashboard',
     engine: 'Engine',
+    servers: 'Servers',
     lines: 'Lines',
     streams: 'Streams',
     movies: 'Movies',
@@ -123,6 +124,11 @@ function logout(): void {
             <li class="nav-item">
               <router-link to="/engine" class="nav-link" :class="{ active: isActive('/engine') }">
                 <i class="nav-icon fas fa-play-circle"></i><p>Engine</p>
+              </router-link>
+            </li>
+            <li class="nav-item">
+              <router-link to="/servers" class="nav-link" :class="{ active: isActive('/servers') }">
+                <i class="nav-icon fas fa-server"></i><p>Servers</p>
               </router-link>
             </li>
             <li class="nav-item">

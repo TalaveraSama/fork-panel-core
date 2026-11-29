@@ -32,6 +32,18 @@ export interface Stream {
   created_at: string
 }
 
+export interface Server {
+  id: string
+  name: string
+  host: string
+  port: number
+  role: 'main' | 'edge'
+  enabled: boolean
+  healthy: boolean
+  last_seen_at: string | null
+  created_at: string
+}
+
 export interface Episode {
   id: string
   stream_id: string
@@ -412,4 +424,10 @@ export const api = {
     request<{ stream_id: string; job: VodJob }>(`/api/v1/engine/streams/${id}/vod/start`, { method: 'POST' }),
   engineVodStatus: (id: string) => request<{ stream_id: string; job: VodJob | null }>(`/api/v1/engine/streams/${id}/vod`),
   gatewayStats: (gatewayUrl: string) => fetch(`${gatewayUrl}/v1/stats`).then((r) => r.json() as Promise<GatewayStats>),
+  servers: () => request<{ data: Server[] }>('/api/v1/servers'),
+  createServer: (body: Record<string, unknown>) =>
+    request<Server & { heartbeat_token: string }>('/api/v1/servers', { method: 'POST', body: JSON.stringify(body) }),
+  updateServer: (id: string, body: Record<string, unknown>) =>
+    request<Server>(`/api/v1/servers/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteServer: (id: string) => request<void>(`/api/v1/servers/${id}`, { method: 'DELETE' }),
 }
