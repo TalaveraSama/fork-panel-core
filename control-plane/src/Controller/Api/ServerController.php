@@ -20,11 +20,39 @@ final class ServerController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
+        private readonly string $lbRegistryToken = '',
+        private readonly string $lbMainUrl = '',
     ) {
     }
 
-    #[Route('/api/v1/servers', name: 'api_servers_list', methods: ['GET'])]
-    public function list(): JsonResponse
+    #[Route('/api/v1/lb/servers', name: 'api_lb_servers', methods: ['GET'])]
+    public function registry(Request $request): JsonResponse
+    {
+        $provided = (string) $request->headers->get('X-LB-Token', '');
+        if ($this->lbRegistryToken === '' || !hash_equals($this->lbRegistryToken, $provided)) {
+            return $this->problem(Response::HTTP_UNAUTHORIZED, 'Invalid load balancer token.');
+        }
+
+        $backends = [];
+        if ($this->lbMainUrl !== '') {
+            $backends[] = ['name' => 'main', 'url' => rtrim($this->lbMainUrl, '/')];
+        }
+
+        $servers = $this->em->getRepository(Server::class)->findBy(['enabled' => true], ['name' => 'ASC']);
+        foreach ($servers as $server) {
+            if (!$server->healthy()) {
+                continue;
+            }
+            $backends[] = [
+                'name' => $server->name(),
+                'url' => 'http://' . $server->host() . ':' . $server->port(),
+            ];
+        }
+
+        return new JsonResponse(['backends' => $backends]);
+    }
+
+    #[Route('/api/v1/servers', name: 'api_servers_list', methods: ['GET'])]    public function list(): JsonResponse
     {
         $tenant = $this->tenant();
         if ($tenant === null || !$this->canManage()) {

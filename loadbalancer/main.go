@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -24,6 +25,9 @@ type Config struct {
 	AdminToken string   `json:"admin_token"`
 	HealthPath string   `json:"health_path"`
 	Backends  []BackendConfig `json:"backends"`
+	RegistryURL string `json:"registry_url"`
+	RegistryToken string `json:"registry_token"`
+	RegistryIntervalSeconds int `json:"registry_interval_seconds"`
 }
 
 type BackendConfig struct {
@@ -47,7 +51,11 @@ type LoadBalancer struct {
 	listen    string
 	adminToken string
 	healthPath string
+	mu        sync.RWMutex
 	backends  []*Backend
+	registryURL string
+	registryToken string
+	registryInterval time.Duration
 	rr        atomic.Uint64
 }
 
@@ -68,43 +76,148 @@ func loadConfig(path string) (*Config, error) {
 	if cfg.HealthPath == "" {
 		cfg.HealthPath = "/"
 	}
-	if len(cfg.Backends) == 0 {
+	if len(cfg.Backends) == 0 && cfg.RegistryURL == "" {
 		return nil, fmt.Errorf("no backends configured")
 	}
 	return &cfg, nil
 }
 
+func newBackend(bc BackendConfig) (*Backend, error) {
+	target, err := url.Parse(bc.URL)
+	if err != nil || target.Scheme == "" || target.Host == "" {
+		return nil, fmt.Errorf("invalid backend %q: %v", bc.Name, err)
+	}
+	name := bc.Name
+	if name == "" {
+		name = target.Host
+	}
+	proxy := httputil.NewSingleHostReverseProxy(target)
+	proxy.Transport = &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		MaxIdleConns:          100,
+		MaxIdleConnsPerHost:   50,
+		IdleConnTimeout:       90 * time.Second,
+		ResponseHeaderTimeout: 15 * time.Second,
+	}
+	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, _ error) {
+		http.Error(w, "upstream unavailable", http.StatusBadGateway)
+	}
+	backend := &Backend{Name: name, URL: target, Proxy: proxy}
+	backend.healthy.Store(true)
+
+	return backend, nil
+}
+
 func newLoadBalancer(cfg *Config) (*LoadBalancer, error) {
+	interval := 15 * time.Second
+	if cfg.RegistryIntervalSeconds > 0 {
+		interval = time.Duration(cfg.RegistryIntervalSeconds) * time.Second
+	}
 	lb := &LoadBalancer{
-		listen:     cfg.Listen,
-		adminToken: cfg.AdminToken,
-		healthPath: cfg.HealthPath,
+		listen:           cfg.Listen,
+		adminToken:       cfg.AdminToken,
+		healthPath:       cfg.HealthPath,
+		registryURL:      cfg.RegistryURL,
+		registryToken:    cfg.RegistryToken,
+		registryInterval: interval,
 	}
 	for _, bc := range cfg.Backends {
-		target, err := url.Parse(bc.URL)
-		if err != nil || target.Scheme == "" || target.Host == "" {
-			return nil, fmt.Errorf("invalid backend %q: %v", bc.Name, err)
+		backend, err := newBackend(bc)
+		if err != nil {
+			return nil, err
 		}
-		name := bc.Name
-		if name == "" {
-			name = target.Host
-		}
-		proxy := httputil.NewSingleHostReverseProxy(target)
-		proxy.Transport = &http.Transport{
-			Proxy:                 http.ProxyFromEnvironment,
-			MaxIdleConns:          100,
-			MaxIdleConnsPerHost:   50,
-			IdleConnTimeout:       90 * time.Second,
-			ResponseHeaderTimeout: 15 * time.Second,
-		}
-		proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, _ error) {
-			http.Error(w, "upstream unavailable", http.StatusBadGateway)
-		}
-		backend := &Backend{Name: name, URL: target, Proxy: proxy}
-		backend.healthy.Store(true)
 		lb.backends = append(lb.backends, backend)
 	}
 	return lb, nil
+}
+
+func (lb *LoadBalancer) currentBackends() []*Backend {
+	lb.mu.RLock()
+	defer lb.mu.RUnlock()
+	out := make([]*Backend, len(lb.backends))
+	copy(out, lb.backends)
+	return out
+}
+
+func (lb *LoadBalancer) replaceBackends(backends []*Backend) {
+	lb.mu.Lock()
+	lb.backends = backends
+	lb.mu.Unlock()
+}
+
+func (lb *LoadBalancer) refreshRegistry(ctx context.Context) error {
+	if lb.registryURL == "" {
+		return nil
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, lb.registryURL, nil)
+	if err != nil {
+		return err
+	}
+	if lb.registryToken != "" {
+		req.Header.Set("X-LB-Token", lb.registryToken)
+	}
+	response, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return fmt.Errorf("registry status %d", response.StatusCode)
+	}
+
+	var payload struct {
+		Backends []BackendConfig `json:"backends"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&payload); err != nil {
+		return err
+	}
+	if len(payload.Backends) == 0 {
+		return nil
+	}
+
+	next := make([]*Backend, 0, len(payload.Backends))
+	for _, bc := range payload.Backends {
+		backend, err := newBackend(bc)
+		if err != nil {
+			continue
+		}
+		next = append(next, backend)
+	}
+	if len(next) == 0 {
+		return nil
+	}
+
+	current := lb.currentBackends()
+	same := len(current) == len(next)
+	if same {
+		for i := range current {
+			if current[i].Name != next[i].Name || current[i].URL.String() != next[i].URL.String() {
+				same = false
+				break
+			}
+		}
+	}
+	if !same {
+		lb.replaceBackends(next)
+	}
+	return nil
+}
+
+func (lb *LoadBalancer) registryLoop(ctx context.Context) {
+	if lb.registryURL == "" {
+		return
+	}
+	_ = lb.refreshRegistry(ctx)
+	ticker := time.NewTicker(lb.registryInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			_ = lb.refreshRegistry(ctx)
+		}
+	}
 }
 
 func (lb *LoadBalancer) healthCheck(ctx context.Context) {
@@ -116,7 +229,7 @@ func (lb *LoadBalancer) healthCheck(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			for _, b := range lb.backends {
+			for _, b := range lb.currentBackends() {
 				probeURL := *b.URL
 				probeURL.Path = singleJoiningSlash(probeURL.Path, lb.healthPath)
 				req, _ := http.NewRequestWithContext(ctx, http.MethodGet, probeURL.String(), nil)
@@ -158,8 +271,8 @@ func (lb *LoadBalancer) isLoopback(r *http.Request) bool {
 }
 
 func (lb *LoadBalancer) pick(r *http.Request) *Backend {
-	healthy := make([]*Backend, 0, len(lb.backends))
-	for _, b := range lb.backends {
+	healthy := make([]*Backend, 0)
+	for _, b := range lb.currentBackends() {
 		if b.healthy.Load() {
 			healthy = append(healthy, b)
 		}
@@ -253,8 +366,9 @@ func (lb *LoadBalancer) admin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (lb *LoadBalancer) snapshot() []map[string]any {
-	out := make([]map[string]any, 0, len(lb.backends))
-	for _, b := range lb.backends {
+	backends := lb.currentBackends()
+	out := make([]map[string]any, 0, len(backends))
+	for _, b := range backends {
 		out = append(out, map[string]any{
 			"name":    b.Name,
 			"url":     b.URL.String(),
@@ -291,6 +405,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go lb.healthCheck(ctx)
+	go lb.registryLoop(ctx)
 
 	srv := &http.Server{
 		Addr:              lb.listen,

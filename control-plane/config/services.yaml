@@ -50,6 +50,11 @@ services:
             $vodDir: '%kernel.project_dir%/var/content/vod'
             $progressUrl: '%env(default::ENGINE_PROGRESS_URL)%'
 
+    App\Controller\Api\ServerController:
+        arguments:
+            $lbRegistryToken: '%env(default::LB_REGISTRY_TOKEN)%'
+            $lbMainUrl: '%env(default::LB_MAIN_URL)%'
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'
