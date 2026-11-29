@@ -68,6 +68,10 @@ services:
             $databaseUrl: '%env(DATABASE_URL)%'
             $backupDir: '%kernel.project_dir%/var/backups'
 
+    App\Command\RecordingRunnerCommand:
+        arguments:
+            $recordingsDir: '%kernel.project_dir%/var/recordings'
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'
