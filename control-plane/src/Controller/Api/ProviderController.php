@@ -7,6 +7,7 @@ namespace App\Controller\Api;
 use App\Entity\Provider;
 use App\Entity\User;
 use App\Service\ProviderHealthService;
+use App\Service\ProviderImportService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -21,6 +22,7 @@ final class ProviderController
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
         private readonly ProviderHealthService $health,
+        private readonly ProviderImportService $importer,
     ) {
     }
 
@@ -94,6 +96,18 @@ final class ProviderController
         $this->em->flush();
 
         return new JsonResponse(null, 204);
+    }
+
+    #[Route('/api/v1/providers/{id}/import', name: 'api_providers_import', methods: ['POST'])]
+    public function import(string $id): JsonResponse
+    {
+        $provider = $this->find($id);
+        if ($provider === null) {
+            return new JsonResponse(['detail' => 'Provider not found.'], 404);
+        }
+        $result = $this->importer->import($provider);
+
+        return new JsonResponse($result, $result['error'] === null ? 200 : 422);
     }
 
     #[Route('/api/v1/providers/{id}/check', name: 'api_providers_check', methods: ['POST'])]

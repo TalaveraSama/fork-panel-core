@@ -36,6 +36,17 @@ async function check(provider: Provider): Promise<void> {
   await load()
 }
 
+async function importProvider(provider: Provider): Promise<void> {
+  if (!window.confirm(`Import channels from ${provider.name}?`)) return
+  try {
+    const result = await api.importProvider(provider.id)
+    window.alert(`Imported ${result.imported}, skipped ${result.skipped}.`)
+    await load()
+  } catch (exception) {
+    error.value = exception instanceof Error ? exception.message : 'Import failed'
+  }
+}
+
 async function destroy(provider: Provider): Promise<void> {
   if (!window.confirm(`Delete provider ${provider.name}?`)) return
   await api.deleteProvider(provider.id)
@@ -83,6 +94,7 @@ onMounted(load)
             <td>{{ provider.last_check_at ? new Date(provider.last_check_at).toLocaleString() : 'never' }}</td>
             <td class="right">
               <button class="small" @click="check(provider)">Check</button>
+              <button class="small" @click="importProvider(provider)">Import</button>
               <button class="small danger" @click="destroy(provider)">Delete</button>
             </td>
           </tr>

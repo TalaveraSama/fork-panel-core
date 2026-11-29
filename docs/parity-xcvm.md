@@ -36,7 +36,7 @@ Estados:
 | Catálogo | Streams live/movie/series | Completo | — |
 | Catálogo | Categorías y orden | Completo | CRUD por tenant/kind, reorder estable y asignación a streams |
 | Catálogo | Bouquets ordenados | Completo | — |
-| Catálogo | Providers/fuentes y salud por origen | Parcial | CRUD M3U/Xtream/XMLTV, check manual, timer cada 10 min y gauges; faltan importación y reintentos |
+| Catálogo | Providers/fuentes y salud por origen | Parcial | CRUD, check manual, timer, gauges e importación M3U con dedupe; faltan reintentos e importación Xtream |
 | EPG | Import/export XMLTV, canales, programas | Completo | Falta importador incremental y mapeo automático |
 | VOD | Películas, series, episodios, S3 | Completo | — |
 | VOD | Timeshift / archivo | Completo | Archivo HLS rolling, token, playlist reescrita, retención por ventana, `start/duration` recortados e integración Xtream; sin UI de player/EPG |

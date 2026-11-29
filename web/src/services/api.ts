@@ -656,6 +656,8 @@ export const api = {
     request<Provider>('/api/v1/providers', { method: 'POST', body: JSON.stringify(body) }),
   deleteProvider: (id: string) => request<void>(`/api/v1/providers/${id}`, { method: 'DELETE' }),
   checkProvider: (id: string) => request<Provider>(`/api/v1/providers/${id}/check`, { method: 'POST' }),
+  importProvider: (id: string) =>
+    request<{ imported: number; skipped: number; error: string | null }>(`/api/v1/providers/${id}/import`, { method: 'POST' }),
   deleteRecording: (id: string) => request<void>(`/api/v1/recordings/${id}`, { method: 'DELETE' }),
   downloadRecording: async (id: string): Promise<Blob> => {
     const token = localStorage.getItem('fpc_token')
