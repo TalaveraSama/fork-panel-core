@@ -6,6 +6,7 @@ const enabled = ref(false)
 const secret = ref('')
 const uri = ref('')
 const code = ref('')
+const recoveryCodes = ref<string[]>([])
 const error = ref('')
 const notice = ref('')
 const loading = ref(true)
@@ -36,11 +37,13 @@ async function setup(): Promise<void> {
 
 async function confirm(): Promise<void> {
   try {
-    enabled.value = (await api.twoFactorConfirm(code.value)).enabled
+    const response = await api.twoFactorConfirm(code.value)
+    enabled.value = response.enabled
+    recoveryCodes.value = response.recovery_codes
     secret.value = ''
     uri.value = ''
     code.value = ''
-    notice.value = 'Two-factor authentication enabled.'
+    notice.value = 'Two-factor authentication enabled. Save the recovery codes now.'
   } catch (exception) {
     error.value = exception instanceof Error ? exception.message : 'Invalid code'
   }
@@ -72,6 +75,14 @@ onMounted(load)
           <p class="muted">TOTP compatible with any authenticator app.</p>
         </div>
         <span :class="['pill', enabled ? 'ok' : 'warn']">{{ enabled ? 'enabled' : 'disabled' }}</span>
+      </div>
+
+      <div v-if="recoveryCodes.length" class="notice">
+        <strong>Recovery codes (shown once):</strong>
+        <div class="recovery-grid">
+          <code v-for="item in recoveryCodes" :key="item">{{ item }}</code>
+        </div>
+        <button class="link-button" @click="recoveryCodes = []">Dismiss</button>
       </div>
 
       <template v-if="loading">
@@ -106,4 +117,5 @@ onMounted(load)
 
 <style scoped>
 .secret { font-size: 1.1rem; letter-spacing: 0.06em; user-select: all; }
+.recovery-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
 </style>

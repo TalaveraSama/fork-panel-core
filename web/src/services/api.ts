@@ -327,7 +327,7 @@ export const api = {
   twoFactorStatus: () => request<{ enabled: boolean }>('/api/v1/auth/2fa'),
   twoFactorSetup: () => request<{ secret: string; otpauth_uri: string }>('/api/v1/auth/2fa/setup', { method: 'POST' }),
   twoFactorConfirm: (code: string) =>
-    request<{ enabled: boolean }>('/api/v1/auth/2fa/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
+    request<{ enabled: boolean; recovery_codes: string[] }>('/api/v1/auth/2fa/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
   twoFactorDisable: (code: string) =>
     request<{ enabled: boolean }>('/api/v1/auth/2fa/disable', { method: 'POST', body: JSON.stringify({ code }) }),
   lines: (page = 1, perPage = 100) =>

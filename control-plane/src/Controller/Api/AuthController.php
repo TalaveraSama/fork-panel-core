@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Security\JwtService;
 use App\Security\LoginAttemptService;
+use App\Security\RecoveryCodeService;
 use App\Security\TotpService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -25,6 +26,7 @@ final class AuthController
         private readonly JwtService $jwt,
         private readonly LoginAttemptService $attempts,
         private readonly TotpService $totp,
+        private readonly RecoveryCodeService $recovery,
         private readonly EntityManagerInterface $em,
     ) {
     }
@@ -52,7 +54,9 @@ final class AuthController
 
         if ($user->totpEnabled()) {
             $code = isset($data['code']) ? (string) $data['code'] : '';
-            if ($user->totpSecret() === null || !$this->totp->verify($user->totpSecret(), $code)) {
+            $validTotp = $user->totpSecret() !== null && $this->totp->verify($user->totpSecret(), $code);
+            $validRecovery = !$validTotp && $this->recovery->consume($user, $code);
+            if (!$validTotp && !$validRecovery) {
                 $this->attempts->record($email, $ip);
                 return $this->problem(Response::HTTP_UNAUTHORIZED, 'Invalid two-factor code.');
             }
@@ -114,8 +118,9 @@ final class AuthController
 
         $user->setTotpEnabled(true);
         $this->em->flush();
+        $codes = $this->recovery->regenerate($user);
 
-        return new JsonResponse(['enabled' => true]);
+        return new JsonResponse(['enabled' => true, 'recovery_codes' => $codes]);
     }
 
     #[Route('/api/v1/auth/2fa/disable', name: 'api_2fa_disable', methods: ['POST'])]
@@ -133,6 +138,7 @@ final class AuthController
 
         $user->setTotpEnabled(false);
         $user->setTotpSecret(null);
+        $this->recovery->clear($user);
         $this->em->flush();
 
         return new JsonResponse(['enabled' => false]);
