@@ -60,7 +60,7 @@ final class TimeshiftController
     }
 
     #[Route('/api/v1/timeshift/{token}/{file}', name: 'api_timeshift_file', methods: ['GET'])]
-    public function file(string $token, string $file): Response
+    public function file(string $token, string $file, Request $request): Response
     {
         $streamId = $this->tokens->verify($token);
         if ($streamId === null) {
@@ -79,17 +79,11 @@ final class TimeshiftController
             if ($playlist === '') {
                 return new JsonResponse(['detail' => 'Playlist not ready.'], 404);
             }
-            $lines = [];
-            foreach (preg_split('/\r?\n/', $playlist) ?: [] as $line) {
-                if ($line === '' || str_starts_with($line, '#')) {
-                    $lines[] = $line;
-                    continue;
-                }
-                $name = basename(trim($line));
-                $lines[] = '/api/v1/timeshift/' . $token . '/' . rawurlencode($name);
-            }
+            $start = max(0, min(86400, (int) $request->query->get('start', '0')));
+            $duration = max(0, min(3600, (int) $request->query->get('duration', '0')));
+            $playlist = $this->slice($playlist, $token, $start, $duration);
 
-            return new Response(implode("\n", $lines), 200, [
+            return new Response($playlist, 200, [
                 'Content-Type' => 'application/vnd.apple.mpegurl',
                 'Cache-Control' => 'no-cache, no-store',
                 'X-Content-Type-Options' => 'nosniff',
@@ -112,5 +106,49 @@ final class TimeshiftController
         $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_INLINE, $file);
 
         return $response;
+    }
+
+    private function slice(string $playlist, string $token, int $start, int $duration): string
+    {
+        $segments = [];
+        $pendingDuration = 0.0;
+        foreach (preg_split('/\r?\n/', $playlist) ?: [] as $line) {
+            if (str_starts_with($line, '#EXTINF:')) {
+                $pendingDuration = (float) rtrim(substr($line, 8), ',');
+                continue;
+            }
+            if ($line === '' || str_starts_with($line, '#')) {
+                continue;
+            }
+            $segments[] = ['duration' => $pendingDuration, 'name' => basename(trim($line))];
+            $pendingDuration = 0.0;
+        }
+
+        $out = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:6'];
+        if ($segments === []) {
+            return implode("\n", $out) . "\n";
+        }
+
+        $total = array_sum(array_column($segments, 'duration'));
+        $end = max(0.0, $total - $start);
+        $begin = $duration > 0 ? max(0.0, $end - $duration) : 0.0;
+        $cursor = 0.0;
+        $sequence = null;
+        foreach ($segments as $index => $segment) {
+            $segmentEnd = $cursor + $segment['duration'];
+            if ($segmentEnd > $begin && $cursor < $end) {
+                if ($sequence === null) {
+                    $sequence = $index;
+                }
+                $out[] = '#EXTINF:' . $segment['duration'] . ',';
+                $out[] = '/api/v1/timeshift/' . $token . '/' . rawurlencode($segment['name']);
+            }
+            $cursor = $segmentEnd;
+        }
+        if ($sequence !== null) {
+            array_splice($out, 2, 0, ['#EXT-X-MEDIA-SEQUENCE:' . $sequence]);
+        }
+
+        return implode("\n", $out) . "\n";
     }
 }

@@ -235,9 +235,10 @@ final class XtreamController
             return new Response('Timeshift archive not ready', 404);
         }
         $token = $this->timeshiftTokens->issue($stream);
-        // duration/start are accepted for Xtream compatibility; the archive
-        // window is bounded by the stream's timeshift_hours setting.
-        return new RedirectResponse('/api/v1/timeshift/' . $token . '/index.m3u8', 302);
+        $query = http_build_query(['start' => max(0, (int) $start), 'duration' => max(0, (int) $duration)]);
+        // duration/start are passed to the archive slicer; the window is still
+        // bounded by the stream's timeshift_hours setting.
+        return new RedirectResponse('/api/v1/timeshift/' . $token . '/index.m3u8?' . $query, 302);
     }
 
     #[Route('/live/{username}/{password}/{file}', name: 'xtream_live_legacy', methods: ['GET'])]
