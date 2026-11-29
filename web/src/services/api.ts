@@ -35,6 +35,13 @@ export interface Stream {
   created_at: string
 }
 
+export interface SearchResult {
+  type: 'line' | 'stream' | 'user' | 'ticket' | string
+  id: string
+  label: string
+  subtitle: string
+}
+
 export interface Ticket {
   id: string
   subject: string
@@ -504,4 +511,5 @@ export const api = {
   updateBlockRule: (id: string, body: Record<string, unknown>) =>
     request<BlockRule>(`/api/v1/block-rules/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteBlockRule: (id: string) => request<void>(`/api/v1/block-rules/${id}`, { method: 'DELETE' }),
+  search: (q: string) => request<{ data: SearchResult[] }>(`/api/v1/search?q=${encodeURIComponent(q)}`),
 }

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
+import GlobalSearch from './components/GlobalSearch.vue'
 import { applyTheme, storedTheme, type Theme } from './theme'
 
 const auth = useAuthStore()
@@ -84,6 +85,9 @@ function logout(): void {
         </li>
         <li class="nav-item d-none d-sm-inline-block">
           <router-link to="/" class="nav-link">Home</router-link>
+        </li>
+        <li v-if="canManage" class="nav-item d-flex align-items-center">
+          <GlobalSearch />
         </li>
       </ul>
       <ul class="navbar-nav ml-auto align-items-center">
