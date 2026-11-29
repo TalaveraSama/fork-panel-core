@@ -24,6 +24,10 @@ class Ticket
     #[ORM\JoinColumn(name: 'author_id', nullable: false, onDelete: 'CASCADE')]
     private User $author;
 
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'assignee_id', nullable: true, onDelete: 'SET NULL')]
+    private ?User $assignee = null;
+
     #[ORM\Column(type: 'string', length: 160)]
     private string $subject;
 
@@ -56,6 +60,13 @@ class Ticket
     public function id(): Uuid { return $this->id; }
     public function tenant(): Tenant { return $this->tenant; }
     public function author(): User { return $this->author; }
+    public function assignee(): ?User { return $this->assignee; }
+
+    public function setAssignee(?User $assignee): void
+    {
+        $this->assignee = $assignee;
+        $this->touch();
+    }
     public function subject(): string { return $this->subject; }
     public function status(): string { return $this->status; }
     public function priority(): string { return $this->priority; }

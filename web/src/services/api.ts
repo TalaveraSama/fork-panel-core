@@ -48,6 +48,8 @@ export interface Ticket {
   status: 'open' | 'pending' | 'closed' | string
   priority: string
   author: string
+  assignee_id: string | null
+  assignee: string | null
   created_at: string
   updated_at: string
 }

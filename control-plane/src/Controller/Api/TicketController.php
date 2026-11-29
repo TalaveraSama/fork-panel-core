@@ -134,6 +134,20 @@ final class TicketController
                 }
                 $ticket->setPriority((string) $data['priority']);
             }
+            if (array_key_exists('assignee_id', $data)) {
+                if (!$this->canManage()) {
+                    return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
+                }
+                if ($data['assignee_id'] === null || $data['assignee_id'] === '') {
+                    $ticket->setAssignee(null);
+                } else {
+                    $assignee = $this->em->find(User::class, Uuid::fromString((string) $data['assignee_id']));
+                    if (!$assignee instanceof User || !$assignee->tenant()->id()->equals($ticket->tenant()->id())) {
+                        return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Assignee not found.');
+                    }
+                    $ticket->setAssignee($assignee);
+                }
+            }
         } catch (\InvalidArgumentException $exception) {
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
         }
@@ -188,6 +202,8 @@ final class TicketController
             'status' => $ticket->status(),
             'priority' => $ticket->priority(),
             'author' => $ticket->author()->email(),
+            'assignee_id' => $ticket->assignee()?->id()->toRfc4122(),
+            'assignee' => $ticket->assignee()?->email(),
             'created_at' => $ticket->createdAt()->format(\DATE_ATOM),
             'updated_at' => $ticket->updatedAt()->format(\DATE_ATOM),
         ];

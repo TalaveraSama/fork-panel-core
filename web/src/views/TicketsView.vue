@@ -11,6 +11,8 @@ const reply = ref('')
 const attachments = ref<TicketAttachment[]>([])
 const pendingFile = ref<File | null>(null)
 const uploading = ref(false)
+const users = ref<Array<{ id: string; email: string }>>([])
+const assigning = ref('')
 
 async function load(): Promise<void> {
   loading.value = true
@@ -28,6 +30,7 @@ async function load(): Promise<void> {
 async function open(ticket: Ticket): Promise<void> {
   try {
     selected.value = await api.ticket(ticket.id)
+    assigning.value = selected.value.assignee_id ?? ''
     attachments.value = (await api.ticketAttachments(ticket.id)).data
   } catch (exception) {
     error.value = exception instanceof Error ? exception.message : 'Failed to open ticket'
@@ -91,7 +94,21 @@ async function setStatus(status: string): Promise<void> {
   await load()
 }
 
-onMounted(load)
+async function assign(): Promise<void> {
+  if (!selected.value) return
+  await api.updateTicket(selected.value.id, { assignee_id: assigning.value || null })
+  await open(selected.value)
+  await load()
+}
+
+onMounted(async () => {
+  await load()
+  try {
+    users.value = (await api.users(1, 100)).data
+  } catch {
+    users.value = []
+  }
+})
 </script>
 
 <template>
@@ -141,7 +158,14 @@ onMounted(load)
         <div class="card-head">
           <div>
             <h3>{{ selected.subject }}</h3>
-            <p class="muted">{{ selected.author }} · {{ selected.priority }} · {{ selected.status }}</p>
+            <p class="muted">{{ selected.author }} · {{ selected.priority }} · {{ selected.status }} · {{ selected.assignee || 'unassigned' }}</p>
+            <div class="assign-row">
+              <select v-model="assigning">
+                <option value="">Unassigned</option>
+                <option v-for="user in users" :key="user.id" :value="user.id">{{ user.email }}</option>
+              </select>
+              <button class="small" @click="assign">Assign</button>
+            </div>
           </div>
           <div>
             <button v-if="selected.status !== 'closed'" class="small" @click="setStatus('closed')">Close</button>
@@ -195,4 +219,5 @@ onMounted(load)
 .ticket-message p { margin: 6px 0 0; white-space: pre-wrap; }
 .attachment-list { display: grid; gap: 4px; margin: 10px 0 16px; }
 .attachment { text-align: left; }
+.assign-row { display: flex; gap: 6px; margin-top: 6px; }
 </style>
