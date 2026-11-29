@@ -20,6 +20,42 @@ final class UserController
     ) {
     }
 
+    #[Route('/api/v1/users/bulk', name: 'api_users_bulk', methods: ['POST'])]
+    public function bulk(Request $request): JsonResponse
+    {
+        $actor = $this->security->getUser();
+        if (!$actor instanceof User || !$this->security->isGranted('ROLE_ADMIN')) {
+            return new JsonResponse(['detail' => 'Owner or admin role required.'], 403);
+        }
+        $data = json_decode($request->getContent(), true);
+        $ids = is_array($data) && isset($data['ids']) && is_array($data['ids']) ? array_values($data['ids']) : [];
+        $action = is_array($data) ? (string) ($data['action'] ?? '') : '';
+        if ($ids === [] || count($ids) > 100 || !in_array($action, ['enable', 'disable'], true)) {
+            return new JsonResponse(['detail' => 'ids (1-100) and action enable|disable are required.'], 422);
+        }
+
+        $updated = 0;
+        $skipped = 0;
+        foreach ($ids as $id) {
+            if (!is_string($id)) {
+                continue;
+            }
+            $user = $this->em->find(User::class, \Symfony\Component\Uid\Uuid::fromString($id));
+            if (!$user instanceof User || !$user->tenant()->id()->equals($actor->tenant()->id())) {
+                continue;
+            }
+            if ($user->id()->toRfc4122() === $actor->id()->toRfc4122()) {
+                $skipped++;
+                continue;
+            }
+            $action === 'enable' ? $user->enable() : $user->disable();
+            $updated++;
+        }
+        $this->em->flush();
+
+        return new JsonResponse(['updated' => $updated, 'skipped' => $skipped, 'action' => $action]);
+    }
+
     #[Route('/api/v1/users', name: 'api_users_list', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {

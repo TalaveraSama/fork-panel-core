@@ -109,6 +109,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->enabled = false;
     }
 
+    public function enable(): void
+    {
+        $this->enabled = true;
+    }
+
     public function totpSecret(): ?string
     {
         return $this->totpSecret;

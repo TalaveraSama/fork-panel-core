@@ -476,6 +476,11 @@ export const api = {
     request<{ data: Array<{ id: string; email: string; role: string; enabled: boolean; credit_cents: number; created_at: string }>; meta: { page: number; per_page: number; total: number } }>(
       `/api/v1/users?page=${page}&per_page=${perPage}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
     ),
+  bulkUsers: (ids: string[], action: 'enable' | 'disable') =>
+    request<{ updated: number; skipped: number; action: string }>('/api/v1/users/bulk', {
+      method: 'POST',
+      body: JSON.stringify({ ids, action }),
+    }),
   engineOverview: () => request<EngineOverview>('/api/v1/engine/overview'),
   engineStream: (id: string) => request<EngineStreamRow>(`/api/v1/engine/streams/${id}`),
   engineStart: (id: string) =>

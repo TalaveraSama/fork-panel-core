@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { api } from '../services/api'
 import Pagination from '../components/Pagination.vue'
 
@@ -12,6 +12,8 @@ const perPage = 15
 const q = ref('')
 const loading = ref(true)
 const error = ref('')
+const selected = ref<string[]>([])
+const allSelected = computed(() => users.value.length > 0 && users.value.every((user) => selected.value.includes(user.id)))
 
 async function load(): Promise<void> {
   loading.value = true
@@ -40,6 +42,24 @@ function money(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`
 }
 
+function toggleSelect(id: string): void {
+  selected.value = selected.value.includes(id)
+    ? selected.value.filter((item) => item !== id)
+    : [...selected.value, id]
+}
+
+function toggleAll(): void {
+  selected.value = allSelected.value ? [] : users.value.map((user) => user.id)
+}
+
+async function bulk(action: 'enable' | 'disable'): Promise<void> {
+  if (selected.value.length === 0) return
+  const result = await api.bulkUsers(selected.value, action)
+  if (result.skipped > 0) window.alert(`${result.skipped} user(s) skipped (current account).`)
+  selected.value = []
+  await load()
+}
+
 onMounted(load)
 </script>
 
@@ -60,19 +80,26 @@ onMounted(load)
         </div>
       </div>
       <div class="card-body table-responsive p-0">
+        <div v-if="selected.length" class="chips bulk-bar" style="padding: 8px 12px">
+          <span class="chip">{{ selected.length }} selected</span>
+          <button class="small" @click="bulk('enable')">Enable</button>
+          <button class="small" @click="bulk('disable')">Disable</button>
+          <button class="small" @click="selected = []">Clear</button>
+        </div>
         <table class="table table-hover text-nowrap">
           <thead>
-            <tr><th>Email</th><th>Role</th><th>Credit</th><th>Status</th><th>Created</th></tr>
+            <tr><th><input type="checkbox" :checked="allSelected" @change="toggleAll" /></th><th>Email</th><th>Role</th><th>Credit</th><th>Status</th><th>Created</th></tr>
           </thead>
           <tbody>
             <tr v-for="user in users" :key="user.id">
+              <td><input type="checkbox" :checked="selected.includes(user.id)" @change="toggleSelect(user.id)" /></td>
               <td><strong>{{ user.email }}</strong></td>
               <td><span :class="['badge', user.role === 'owner' ? 'badge-warning' : user.role === 'reseller' ? 'badge-info' : 'badge-secondary']">{{ user.role }}</span></td>
               <td>{{ money(user.credit_cents) }}</td>
               <td><span :class="['badge', user.enabled ? 'badge-success' : 'badge-danger']">{{ user.enabled ? 'active' : 'disabled' }}</span></td>
               <td>{{ new Date(user.created_at).toLocaleDateString() }}</td>
             </tr>
-            <tr v-if="!loading && users.length === 0"><td colspan="5" class="text-center text-muted">No users found.</td></tr>
+            <tr v-if="!loading && users.length === 0"><td colspan="6" class="text-center text-muted">No users found.</td></tr>
           </tbody>
         </table>
       </div>
