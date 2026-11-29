@@ -36,10 +36,13 @@ class AuditLog
     #[ORM\Column(type: 'string', length: 45, nullable: true)]
     private ?string $ip;
 
+    #[ORM\Column(type: 'string', length: 255, nullable: true)]
+    private ?string $detail;
+
     #[ORM\Column(name: 'created_at', type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(?Tenant $tenant, ?User $actor, string $method, string $path, int $status, ?string $ip)
+    public function __construct(?Tenant $tenant, ?User $actor, string $method, string $path, int $status, ?string $ip, ?string $detail = null)
     {
         $this->id = Uuid::v7();
         $this->tenant = $tenant;
@@ -48,6 +51,7 @@ class AuditLog
         $this->path = mb_substr($path, 0, 255);
         $this->status = $status;
         $this->ip = $ip !== null ? substr($ip, 0, 45) : null;
+        $this->detail = $detail !== null ? mb_substr($detail, 0, 255) : null;
         $this->createdAt = new \DateTimeImmutable();
     }
 
@@ -58,5 +62,6 @@ class AuditLog
     public function path(): string { return $this->path; }
     public function status(): int { return $this->status; }
     public function ip(): ?string { return $this->ip; }
+    public function detail(): ?string { return $this->detail; }
     public function createdAt(): \DateTimeImmutable { return $this->createdAt; }
 }

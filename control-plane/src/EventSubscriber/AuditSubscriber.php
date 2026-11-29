@@ -41,7 +41,7 @@ final class AuditSubscriber implements EventSubscriberInterface
         $request = $event->getRequest();
         $method = strtoupper($request->getMethod());
         $path = $request->getPathInfo();
-        if (!in_array($method, self::MUTATING, true) || !str_starts_with($path, '/api/v1')) {
+        if (!in_array($method, self::MUTATING, true) || !str_starts_with($path, '/api/v1') || $path === '/api/v1/auth/login') {
             return;
         }
 

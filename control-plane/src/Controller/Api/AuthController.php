@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Entity\AuditLog;
 use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Security\JwtService;
@@ -42,12 +43,15 @@ final class AuthController
         $email = (string) $data['email'];
         $ip = $request->getClientIp();
         if ($this->attempts->blocked($email, $ip)) {
+            $this->audit($request, null, Response::HTTP_TOO_MANY_REQUESTS, $email);
+
             return $this->problem(Response::HTTP_TOO_MANY_REQUESTS, 'Too many failed attempts. Try again later.');
         }
 
         $user = $this->users->loadUserByIdentifier($email);
         if ($user === null || !$user->isEnabled() || !$this->hasher->isPasswordValid($user, (string) $data['password'])) {
             $this->attempts->record($email, $ip);
+            $this->audit($request, $user, Response::HTTP_UNAUTHORIZED, $email);
 
             return $this->problem(Response::HTTP_UNAUTHORIZED, 'Invalid credentials.');
         }
@@ -58,11 +62,13 @@ final class AuthController
             $validRecovery = !$validTotp && $this->recovery->consume($user, $code);
             if (!$validTotp && !$validRecovery) {
                 $this->attempts->record($email, $ip);
+                $this->audit($request, $user, Response::HTTP_UNAUTHORIZED, $email, '2fa_failed');
                 return $this->problem(Response::HTTP_UNAUTHORIZED, 'Invalid two-factor code.');
             }
         }
 
         $this->attempts->clear($email, $ip);
+        $this->audit($request, $user, Response::HTTP_OK, $email, 'login');
 
         return new JsonResponse([
             'access_token' => $this->jwt->issue($user),
@@ -182,5 +188,23 @@ final class AuthController
             'status' => $status,
             'detail' => $detail,
         ], $status);
+    }
+
+    private function audit(Request $request, ?User $user, int $status, string $email, string $outcome = 'failed'): void
+    {
+        try {
+            $this->em->persist(new AuditLog(
+                $user?->tenant(),
+                $user,
+                'POST',
+                '/api/v1/auth/login',
+                $status,
+                $request->getClientIp(),
+                $outcome . ':' . mb_substr($email, 0, 100)
+            ));
+            $this->em->flush();
+        } catch (\Throwable) {
+            // Authentication must not fail because auditing failed.
+        }
     }
 }

@@ -32,7 +32,7 @@ Estados:
 | Líneas | Bloqueo por IP, país, ISP/ASN, user-agent | Completo | IP/CIDR, UA, país, ASN e ISP por nombre con GeoIP local |
 | Usuarios | Usuarios, resellers, wallet y créditos | Parcial | Falta auto-servicio reseller completo y grupos |
 | Tickets | Soporte con mensajes y estados | Parcial | Hilos, estados, adjuntos, asignación y notificaciones in-app; faltan email/push |
-| Auditoría | Log de acciones admin | Parcial | Mutaciones con actor/IP/estado, UI, exportación CSV y retención; faltan eventos de login |
+| Auditoría | Log de acciones admin | Completo | Mutaciones y login (éxito/fallo/2FA) con actor/IP/detalle, UI, CSV y retención |
 | Catálogo | Streams live/movie/series | Completo | — |
 | Catálogo | Categorías y orden | Completo | CRUD por tenant/kind, reorder estable y asignación a streams |
 | Catálogo | Bouquets ordenados | Completo | — |

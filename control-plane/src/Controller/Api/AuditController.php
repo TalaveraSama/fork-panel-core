@@ -41,7 +41,7 @@ final class AuditController
             if ($out === false) {
                 return;
             }
-            fputcsv($out, ['created_at', 'actor', 'method', 'path', 'status', 'ip']);
+            fputcsv($out, ['created_at', 'actor', 'method', 'path', 'status', 'ip', 'detail']);
             foreach ($logs as $log) {
                 fputcsv($out, [
                     $log->createdAt()->format(\DATE_ATOM),
@@ -50,6 +50,7 @@ final class AuditController
                     $log->path(),
                     $log->status(),
                     $log->ip() ?? '',
+                    $log->detail() ?? '',
                 ]);
             }
             fclose($out);
@@ -103,6 +104,7 @@ final class AuditController
             'path' => $log->path(),
             'status' => $log->status(),
             'ip' => $log->ip(),
+            'detail' => $log->detail(),
             'created_at' => $log->createdAt()->format(\DATE_ATOM),
         ], $logs)]);
     }

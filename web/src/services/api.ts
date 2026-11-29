@@ -136,6 +136,7 @@ export interface AuditEntry {
   path: string
   status: number
   ip: string | null
+  detail?: string | null
   created_at: string
 }
 

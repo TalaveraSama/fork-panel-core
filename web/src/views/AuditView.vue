@@ -68,6 +68,7 @@ onMounted(load)
             <th>Path</th>
             <th>Status</th>
             <th>IP</th>
+            <th>Detail</th>
           </tr>
         </thead>
         <tbody>
@@ -78,9 +79,10 @@ onMounted(load)
             <td><code>{{ entry.path }}</code></td>
             <td><span :class="statusClass(entry.status)">{{ entry.status }}</span></td>
             <td>{{ entry.ip || '—' }}</td>
+            <td class="muted">{{ entry.detail || '—' }}</td>
           </tr>
           <tr v-if="!loading && entries.length === 0">
-            <td colspan="6" class="muted">No mutations recorded yet.</td>
+            <td colspan="7" class="muted">No mutations recorded yet.</td>
           </tr>
           <tr v-if="loading">
             <td colspan="6" class="muted">Loading audit log…</td>
