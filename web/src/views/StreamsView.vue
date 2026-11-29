@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { api, type Stream, type TranscodeProfile } from '../services/api'
 import Pagination from '../components/Pagination.vue'
 
@@ -12,6 +12,8 @@ const page = ref(1)
 const total = ref(0)
 const perPage = 15
 const editing = ref<Stream | null>(null)
+const selected = ref<string[]>([])
+const allSelected = computed(() => streams.value.length > 0 && streams.value.every((stream) => selected.value.includes(stream.id)))
 const editForm = reactive({
   name: '',
   kind: 'live',
@@ -61,6 +63,23 @@ async function create(): Promise<void> {
 
 async function toggle(stream: Stream): Promise<void> {
   await api.updateStream(stream.id, { enabled: !stream.enabled })
+  await load()
+}
+
+function toggleSelect(id: string): void {
+  selected.value = selected.value.includes(id)
+    ? selected.value.filter((item) => item !== id)
+    : [...selected.value, id]
+}
+
+function toggleAll(): void {
+  selected.value = allSelected.value ? [] : streams.value.map((stream) => stream.id)
+}
+
+async function bulk(action: 'enable' | 'disable'): Promise<void> {
+  if (selected.value.length === 0) return
+  await api.bulkStreams(selected.value, action)
+  selected.value = []
   await load()
 }
 
@@ -138,9 +157,17 @@ onMounted(load)
         <button class="primary" type="submit">Create stream</button>
       </form>
 
+      <div v-if="selected.length" class="chips bulk-bar">
+        <span class="chip">{{ selected.length }} selected</span>
+        <button class="small" @click="bulk('enable')">Enable</button>
+        <button class="small" @click="bulk('disable')">Disable</button>
+        <button class="small" @click="selected = []">Clear</button>
+      </div>
+
       <table class="table">
         <thead>
           <tr>
+            <th><input type="checkbox" :checked="allSelected" @change="toggleAll" /></th>
             <th>Name</th>
             <th>Kind</th>
             <th>Transcode</th>
@@ -151,6 +178,7 @@ onMounted(load)
         </thead>
         <tbody>
           <tr v-for="stream in streams" :key="stream.id">
+            <td><input type="checkbox" :checked="selected.includes(stream.id)" @change="toggleSelect(stream.id)" /></td>
             <td><strong>{{ stream.name }}</strong></td>
             <td><span class="pill">{{ stream.kind }}</span></td>
             <td><span class="badge">{{ profileName(stream) }}</span></td>
@@ -167,7 +195,7 @@ onMounted(load)
             </td>
           </tr>
           <tr v-if="!loading && streams.length === 0">
-            <td colspan="6" class="muted">No streams yet.</td>
+            <td colspan="7" class="muted">No streams yet.</td>
           </tr>
         </tbody>
       </table>

@@ -355,6 +355,11 @@ export const api = {
   updateStream: (id: string, body: Record<string, unknown>) =>
     request<Stream>(`/api/v1/streams/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteStream: (id: string) => request<void>(`/api/v1/streams/${id}`, { method: 'DELETE' }),
+  bulkStreams: (ids: string[], action: 'enable' | 'disable') =>
+    request<{ updated: number; action: string }>('/api/v1/streams/bulk', {
+      method: 'POST',
+      body: JSON.stringify({ ids, action }),
+    }),
   grant: (streamId: string, lineId: string) =>
     request<{ url: string; expires_at: string; session_id: string }>(`/api/v1/streams/${streamId}/grants`, {
       method: 'POST',

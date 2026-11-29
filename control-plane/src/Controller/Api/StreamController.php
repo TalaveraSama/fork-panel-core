@@ -83,6 +83,41 @@ final class StreamController
         return new JsonResponse($this->present($stream), Response::HTTP_CREATED);
     }
 
+    #[Route('/api/v1/streams/bulk', name: 'api_streams_bulk', methods: ['POST'])]
+    public function bulk(Request $request): JsonResponse
+    {
+        $tenant = $this->tenant();
+        if ($tenant === null) {
+            return $this->problem(Response::HTTP_UNAUTHORIZED, 'Authentication required.');
+        }
+        $data = json_decode($request->getContent(), true);
+        $ids = is_array($data) && isset($data['ids']) && is_array($data['ids']) ? array_values($data['ids']) : [];
+        $action = is_array($data) ? (string) ($data['action'] ?? '') : '';
+        if ($ids === [] || count($ids) > 100 || !in_array($action, ['enable', 'disable'], true)) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'ids (1-100) and action enable|disable are required.');
+        }
+
+        $updated = 0;
+        foreach ($ids as $id) {
+            if (!is_string($id)) {
+                continue;
+            }
+            $stream = $this->em->find(Stream::class, \Symfony\Component\Uid\Uuid::fromString($id));
+            if (!$stream instanceof Stream || !$stream->tenant()->id()->equals($tenant->id())) {
+                continue;
+            }
+            if ($action === 'enable') {
+                $stream->enable();
+            } else {
+                $stream->disable();
+            }
+            $updated++;
+        }
+        $this->em->flush();
+
+        return new JsonResponse(['updated' => $updated, 'action' => $action]);
+    }
+
     #[Route('/api/v1/streams/{id}', name: 'api_streams_show', methods: ['GET'])]
     public function show(string $id): JsonResponse
     {

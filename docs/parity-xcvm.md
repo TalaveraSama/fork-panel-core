@@ -53,7 +53,7 @@ Estados:
 | Dispositivos | MAG / Stalker portal | Faltante | Endpoints, MAC, perfiles y contabilidad |
 | Dispositivos | Enigma2 | Faltante | Endpoint y formato de canales |
 | Web | Panel Vue, tema XUI.one, Engine | Completo | — |
-| Web | Búsqueda global y acciones masivas | Parcial | Búsqueda global de líneas, streams, usuarios y tickets con UI; faltan acciones masivas |
+| Web | Búsqueda global y acciones masivas | Parcial | Búsqueda global y bulk enable/disable de streams; faltan bulk en líneas/usuarios |
 | Facturación | Planes, facturas, wallet | Parcial | Falta renovación, impuestos, PDF y pasarela |
 | Módulos | Registro de módulos | Parcial | Falta instalar/actualizar/desinstalar con firma |
 | Operación | Backups cifrados y timer | Completo | Falta simulacro de restore |
