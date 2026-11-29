@@ -79,3 +79,5 @@ MOVED .github/workflows/ -> docs/upstream-workflows/ (original workflows, inacti
 ADDED VERSION
 ADDED scripts/package-release.sh
 ADDED docs/INSTALL.md
+MODIFIED src/Public/Views/admin/vod_import_logs.php
+ADDED tests/fork/test_view_escape.py

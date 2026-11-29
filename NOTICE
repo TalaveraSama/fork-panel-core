@@ -14,8 +14,10 @@ applies only to the old independent implementation retained in Git history.
 
 Modifications: display name, default panel name, SVG logo and favicon, visible
 source-code links, local-only panel installer, SHA-256 package checksums,
-fork documentation, tests and CI. Technical runtime identifiers and upstream
-attribution, integrity and activation checks are retained.
+fork documentation, tests and CI. A VOD import log view's HTML escape helper
+was corrected to encode attribute quotes (with a regression test). Technical
+runtime identifiers and upstream attribution, integrity and activation checks
+are retained.
 Quality configurations moved from build/ to quality/ (references updated).
 Original workflows are archived under docs/upstream-workflows/, not active.
 See docs/FORK_MODIFIED_FILES.txt for the import delta.

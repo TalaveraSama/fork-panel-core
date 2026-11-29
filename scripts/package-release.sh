@@ -28,7 +28,7 @@ git archive --format=tar.gz --prefix="fork-panel-core-${version}/" \
 (
     cd dist
     sha256sum XC_VM.zip xc_vm.tar.gz loadbalancer.tar.gz install INSTALL.md \
-        LICENSE NOTICE UPSTREAM.json VERSION "fork-panel-core-${version}-source.tar.gz" > SHA256SUMS
+        LICENSE NOTICE UPSTREAM.json VERSION hashes.md5 "fork-panel-core-${version}-source.tar.gz" > SHA256SUMS
     sha256sum -c SHA256SUMS
 )
 echo "Release ${tag} packaged from $(git rev-parse HEAD); no release has been published by this script."
