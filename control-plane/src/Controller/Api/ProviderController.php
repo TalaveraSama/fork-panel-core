@@ -6,6 +6,7 @@ namespace App\Controller\Api;
 
 use App\Entity\Provider;
 use App\Entity\User;
+use App\Service\ProviderHealthService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -19,6 +20,7 @@ final class ProviderController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
+        private readonly ProviderHealthService $health,
     ) {
     }
 
@@ -102,30 +104,10 @@ final class ProviderController
             return new JsonResponse(['detail' => 'Provider not found.'], 404);
         }
 
-        $context = stream_context_create([
-            'http' => ['timeout' => 6, 'follow_location' => 1, 'max_redirects' => 3, 'user_agent' => 'ForkPanelCore/1.0'],
-            'ssl' => ['verify_peer' => true, 'verify_peer_name' => true],
-        ]);
-        $handle = @fopen($provider->url(), 'rb', false, $context);
-        if ($handle === false) {
-            $provider->markCheck('error', 'Could not open provider URL.');
-            $this->em->flush();
-
-            return new JsonResponse($this->present($provider), 502);
-        }
-        $head = (string) fread($handle, 8192);
-        fclose($handle);
-
-        if ($provider->kind() === 'm3u' && !str_contains(strtoupper($head), '#EXTM3U')) {
-            $provider->markCheck('error', 'Response is not an M3U playlist.');
-            $this->em->flush();
-
-            return new JsonResponse($this->present($provider), 422);
-        }
-        $provider->markCheck('ok');
+        $this->health->check($provider);
         $this->em->flush();
 
-        return new JsonResponse($this->present($provider));
+        return new JsonResponse($this->present($provider), $provider->lastStatus() === 'ok' ? 200 : 502);
     }
 
     private function find(string $id): ?Provider

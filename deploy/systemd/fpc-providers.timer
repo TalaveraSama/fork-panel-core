@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodic Fork Panel Core provider health checks
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+Unit=fpc-providers.service
+
+[Install]
+WantedBy=timers.target
