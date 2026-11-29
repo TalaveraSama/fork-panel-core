@@ -34,6 +34,7 @@ const pageTitle = computed(() => {
     blocklist: 'Blocklist',
     security: 'Security',
     system: 'System',
+    recordings: 'Recordings',
     lines: 'Lines',
     streams: 'Streams',
     movies: 'Movies',
@@ -152,6 +153,11 @@ function logout(): void {
             <li class="nav-item">
               <router-link to="/streams" class="nav-link" :class="{ active: isActive('/streams') }">
                 <i class="nav-icon fas fa-broadcast-tower"></i><p>Streams</p>
+              </router-link>
+            </li>
+            <li class="nav-item">
+              <router-link to="/recordings" class="nav-link" :class="{ active: isActive('/recordings') }">
+                <i class="nav-icon fas fa-video"></i><p>Recordings</p>
               </router-link>
             </li>
             <li class="nav-item">

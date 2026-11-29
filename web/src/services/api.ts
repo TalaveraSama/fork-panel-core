@@ -61,6 +61,18 @@ export interface TicketMessage {
   created_at: string
 }
 
+export interface Recording {
+  id: string
+  stream_id: string
+  stream: string
+  starts_at: string
+  duration_seconds: number
+  status: string
+  output_path: string | null
+  error: string | null
+  created_at: string
+}
+
 export interface BackupFile {
   name: string
   size: number
@@ -562,6 +574,11 @@ export const api = {
   readNotification: (id: string) => request<{ read: boolean }>(`/api/v1/notifications/${id}/read`, { method: 'POST' }),
   readAllNotifications: () => request<{ updated: number }>('/api/v1/notifications/read-all', { method: 'POST' }),
   systemVersion: () => request<{ version: string; php: string; time: string }>('/api/v1/system/version'),
+  recordings: () => request<{ data: Recording[] }>('/api/v1/recordings'),
+  createRecording: (body: Record<string, unknown>) =>
+    request<Recording>('/api/v1/recordings', { method: 'POST', body: JSON.stringify(body) }),
+  cancelRecording: (id: string) =>
+    request<Recording>(`/api/v1/recordings/${id}/cancel`, { method: 'POST' }),
   backups: () => request<{ data: BackupFile[] }>('/api/v1/system/backups'),
   createBackup: () => request<BackupFile>('/api/v1/system/backups', { method: 'POST' }),
   verifyBackup: (name: string) =>
