@@ -52,7 +52,7 @@ Estados:
 | Entrega | Registro de nodos y leases | Completo | Heartbeat, UI, LB dinámico, auto-registro, drenaje y leases con expiración/revocación |
 | Dispositivos | API Xtream (`player_api`, `get.php`, XMLTV) | Completo | — |
 | Dispositivos | MAG / Stalker portal | Parcial | MAC por línea, handshake, perfil, géneros, canales y redirect de playback en `/api/v1/stalker`; faltan endpoints STB avanzados y raíz `/portal.php` |
-| Dispositivos | Enigma2 | Faltante | Endpoint y formato de canales |
+| Dispositivos | Enigma2 | Parcial | Bouquet `userbouquet.fpc.tv` con servicios 4097 y auth por token/usuario; falta EPG y estados en el receptor |
 | Web | Panel Vue, tema XUI.one, Engine | Completo | — |
 | Web | Búsqueda global y acciones masivas | Completo | Búsqueda global y bulk enable/disable en streams, líneas y usuarios |
 | Facturación | Planes, facturas, wallet | Parcial | Falta renovación, impuestos, PDF y pasarela |
