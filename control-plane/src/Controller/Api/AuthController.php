@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Security\JwtService;
 use App\Security\LoginAttemptService;
+use App\Security\PermissionService;
 use App\Security\RecoveryCodeService;
 use App\Security\TotpService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,6 +29,7 @@ final class AuthController
         private readonly LoginAttemptService $attempts,
         private readonly TotpService $totp,
         private readonly RecoveryCodeService $recovery,
+        private readonly PermissionService $permissions,
         private readonly EntityManagerInterface $em,
     ) {
     }
@@ -148,6 +150,20 @@ final class AuthController
         $this->em->flush();
 
         return new JsonResponse(['enabled' => false]);
+    }
+
+    #[Route('/api/v1/auth/permissions', name: 'api_permissions', methods: ['GET'])]
+    public function permissions(Security $security): JsonResponse
+    {
+        $user = $security->getUser();
+        if (!$user instanceof User) {
+            return $this->problem(Response::HTTP_UNAUTHORIZED, 'Authentication required.');
+        }
+
+        return new JsonResponse([
+            'role' => $this->permissions->primaryRole($user),
+            'permissions' => $this->permissions->permissions($user),
+        ]);
     }
 
     #[Route('/api/v1/auth/me', name: 'api_me', methods: ['GET'])]

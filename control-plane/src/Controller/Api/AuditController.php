@@ -26,7 +26,7 @@ final class AuditController
     public function export(): Response
     {
         $user = $this->security->getUser();
-        if (!$user instanceof User || !$this->security->isGranted('ROLE_ADMIN')) {
+        if (!$user instanceof User || !$this->canRead()) {
             return new JsonResponse(['detail' => 'Owner or admin role required.'], Response::HTTP_FORBIDDEN);
         }
 
@@ -81,7 +81,7 @@ final class AuditController
     public function list(Request $request): JsonResponse
     {
         $user = $this->security->getUser();
-        if (!$user instanceof User || !$this->security->isGranted('ROLE_ADMIN')) {
+        if (!$user instanceof User || !$this->canRead()) {
             return new JsonResponse([
                 'type' => 'about:blank',
                 'title' => 'Forbidden',
@@ -108,4 +108,9 @@ final class AuditController
             'created_at' => $log->createdAt()->format(\DATE_ATOM),
         ], $logs)]);
     }
+    private function canRead(): bool
+    {
+        return $this->security->isGranted('ROLE_ADMIN') || $this->security->isGranted('ROLE_SUPPORT');
+    }
+
 }

@@ -24,6 +24,7 @@ const themeIcon = computed(() => {
 
 const publicRoute = computed(() => Boolean(route.meta.public))
 const canManage = computed(() => ['owner', 'admin'].includes(auth.user?.role ?? ''))
+const canSupport = computed(() => ['owner', 'admin', 'support'].includes(auth.user?.role ?? ''))
 const pageTitle = computed(() => {
   const titles: Record<string, string> = {
     dashboard: 'Dashboard',
@@ -212,12 +213,12 @@ function logout(): void {
                 <i class="nav-icon fas fa-user-cog"></i><p>Users</p>
               </router-link>
             </li>
-            <li v-if="canManage" class="nav-item">
+            <li v-if="canSupport" class="nav-item">
               <router-link to="/tickets" class="nav-link" :class="{ active: isActive('/tickets') }">
                 <i class="nav-icon fas fa-life-ring"></i><p>Tickets</p>
               </router-link>
             </li>
-            <li v-if="canManage" class="nav-item">
+            <li v-if="canSupport" class="nav-item">
               <router-link to="/audit" class="nav-link" :class="{ active: isActive('/audit') }">
                 <i class="nav-icon fas fa-clipboard-list"></i><p>Audit log</p>
               </router-link>

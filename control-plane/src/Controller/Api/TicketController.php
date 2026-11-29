@@ -206,7 +206,7 @@ final class TicketController
 
     private function canManage(): bool
     {
-        return $this->security->isGranted('ROLE_ADMIN');
+        return $this->security->isGranted('ROLE_ADMIN') || $this->security->isGranted('ROLE_SUPPORT');
     }
 
     /**
