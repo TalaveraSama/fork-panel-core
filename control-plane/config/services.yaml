@@ -84,6 +84,18 @@ services:
         arguments:
             $flagFile: '%kernel.project_dir%/var/maintenance.flag'
 
+    App\Service\TimeshiftTokenService:
+        arguments:
+            $secret: '%env(STREAM_GRANT_SECRET)%'
+
+    App\Controller\Api\TimeshiftController:
+        arguments:
+            $archiveDir: '%kernel.project_dir%/var/timeshift'
+
+    App\Command\TimeshiftRunnerCommand:
+        arguments:
+            $archiveDir: '%kernel.project_dir%/var/timeshift'
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'

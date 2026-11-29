@@ -66,6 +66,12 @@ class Stream
     #[ORM\Column(type: 'integer', options: ['default' => 0])]
     private int $position = 0;
 
+    #[ORM\Column(name: 'timeshift_enabled', type: 'boolean', options: ['default' => false])]
+    private bool $timeshiftEnabled = false;
+
+    #[ORM\Column(name: 'timeshift_hours', type: 'smallint', options: ['default' => 2])]
+    private int $timeshiftHours = 2;
+
     public function __construct(Tenant $tenant, string $name, string $kind, string $sourceUrl)
     {
         if (!in_array($kind, self::KINDS, true)) {
@@ -222,6 +228,26 @@ class Stream
     public function setPosition(int $position): void
     {
         $this->position = max(0, $position);
+        $this->touch();
+    }
+
+    public function timeshiftEnabled(): bool
+    {
+        return $this->timeshiftEnabled;
+    }
+
+    public function timeshiftHours(): int
+    {
+        return $this->timeshiftHours;
+    }
+
+    public function setTimeshift(bool $enabled, int $hours = 2): void
+    {
+        if ($hours < 1 || $hours > 24) {
+            throw new \InvalidArgumentException('Timeshift hours must be between 1 and 24.');
+        }
+        $this->timeshiftEnabled = $enabled;
+        $this->timeshiftHours = $hours;
         $this->touch();
     }
 

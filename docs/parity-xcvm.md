@@ -39,7 +39,7 @@ Estados:
 | Catálogo | Providers/fuentes y salud por origen | Parcial | CRUD M3U/Xtream/XMLTV y check manual; faltan reintentos, importación y métricas |
 | EPG | Import/export XMLTV, canales, programas | Completo | Falta importador incremental y mapeo automático |
 | VOD | Películas, series, episodios, S3 | Completo | — |
-| VOD | Timeshift / archivo | Faltante | Ventana, segmentos, playlist y retención |
+| VOD | Timeshift / archivo | Parcial | Archivo HLS rolling con ffmpeg, ventana por horas, token firmado y playlist reescrita; faltan integración Xtream/player y retención programada |
 | VOD | Grabaciones programadas | Completo | Programación, ejecución ffmpeg, estado, descarga, borrado y comando de retención; verificado en VPS |
 | Motor | Copia/transcode FFmpeg, progreso, backoff | Completo | — |
 | Motor | Cola VOD y MP4 fast-start | Completo | — |

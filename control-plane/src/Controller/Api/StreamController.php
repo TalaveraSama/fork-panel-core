@@ -80,6 +80,9 @@ final class StreamController
         }
         try {
             $this->applyPlacement($stream, $data, $tenant);
+            if (array_key_exists('timeshift_enabled', $data) || array_key_exists('timeshift_hours', $data)) {
+                $stream->setTimeshift((bool) ($data['timeshift_enabled'] ?? false), (int) ($data['timeshift_hours'] ?? 2));
+            }
         } catch (\InvalidArgumentException $exception) {
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
         }
@@ -161,6 +164,12 @@ final class StreamController
                 $stream->setTranscodeProfile($data['transcode_profile']);
             }
             $this->applyPlacement($stream, $data, $stream->tenant());
+            if (array_key_exists('timeshift_enabled', $data) || array_key_exists('timeshift_hours', $data)) {
+                $stream->setTimeshift(
+                    (bool) ($data['timeshift_enabled'] ?? $stream->timeshiftEnabled()),
+                    (int) ($data['timeshift_hours'] ?? $stream->timeshiftHours())
+                );
+            }
             if (array_key_exists('description', $data) || array_key_exists('cover_url', $data)
                 || array_key_exists('year', $data) || array_key_exists('duration', $data)) {
                 $stream->setMetadata(
@@ -235,6 +244,8 @@ final class StreamController
             'category_id' => $stream->category()?->id()->toRfc4122(),
             'category' => $stream->category()?->name(),
             'position' => $stream->position(),
+            'timeshift_enabled' => $stream->timeshiftEnabled(),
+            'timeshift_hours' => $stream->timeshiftHours(),
             'enabled' => $stream->enabled(),
             'created_at' => $stream->createdAt()->format(\DATE_ATOM),
         ];

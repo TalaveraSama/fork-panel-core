@@ -22,6 +22,8 @@ const editForm = reactive({
   source_url: '',
   transcode_profile: 'copy',
   enabled: true,
+  timeshift_enabled: false,
+  timeshift_hours: 2,
 })
 const form = reactive({
   name: '',
@@ -113,6 +115,18 @@ function openEdit(stream: Stream): void {
   editForm.source_url = stream.source_url
   editForm.transcode_profile = stream.transcode_profile || 'copy'
   editForm.enabled = stream.enabled
+  editForm.timeshift_enabled = stream.timeshift_enabled ?? false
+  editForm.timeshift_hours = stream.timeshift_hours ?? 2
+}
+
+async function timeshift(stream: Stream): Promise<void> {
+  try {
+    const grant = await api.timeshiftGrant(stream.id)
+    await navigator.clipboard?.writeText(grant.url)
+    window.alert(`Timeshift URL (${grant.hours} h):\n${grant.url}`)
+  } catch (exception) {
+    error.value = exception instanceof Error ? exception.message : 'Timeshift unavailable'
+  }
 }
 
 async function saveEdit(): Promise<void> {
@@ -210,9 +224,10 @@ onMounted(load)
             <td class="actions">
               <router-link :to="`/streams/${stream.id}/player`" class="link-button">Play</router-link>
               <button class="link-button" @click="openEdit(stream)">Edit</button>
-              <button class="link-button" :disabled="thumbBusy.includes(stream.id)" @click="generateThumb(stream)">
+              <button class="link-button" @click="generateThumb(stream)">
                 {{ thumbBusy.includes(stream.id) ? 'Generating…' : 'Thumb' }}
               </button>
+              <button class="link-button" @click="timeshift(stream)">Timeshift</button>
               <button class="link-button" @click="toggle(stream)">{{ stream.enabled ? 'Disable' : 'Enable' }}</button>
               <button class="link-button danger" @click="remove(stream)">Delete</button>
             </td>
@@ -254,6 +269,17 @@ onMounted(load)
               <option :value="true">Enabled</option>
               <option :value="false">Disabled</option>
             </select>
+          </label>
+          <label>
+            Timeshift
+            <select v-model="editForm.timeshift_enabled">
+              <option :value="false">Disabled</option>
+              <option :value="true">Enabled</option>
+            </select>
+          </label>
+          <label>
+            Timeshift hours
+            <input v-model.number="editForm.timeshift_hours" type="number" min="1" max="24" />
           </label>
           <label class="span-2">
             Source URL

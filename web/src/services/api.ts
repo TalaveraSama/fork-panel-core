@@ -31,6 +31,11 @@ export interface Stream {
   year: number | null
   duration: number | null
   transcode_profile: string | null
+  category_id?: string | null
+  category?: string | null
+  position?: number
+  timeshift_enabled?: boolean
+  timeshift_hours?: number
   enabled: boolean
   created_at: string
 }
@@ -426,6 +431,8 @@ export const api = {
     }),
   generateThumbnail: (id: string) =>
     request<{ size: number; url: string }>(`/api/v1/streams/${id}/thumbnail`, { method: 'POST' }),
+  timeshiftGrant: (id: string) =>
+    request<{ url: string; hours: number; expires_at: string }>(`/api/v1/streams/${id}/timeshift-grant`, { method: 'POST' }),
   thumbnailBlob: async (id: string): Promise<Blob> => {
     const token = localStorage.getItem('fpc_token')
     const response = await fetch(`${API_BASE}/api/v1/streams/${id}/thumbnail`, {
