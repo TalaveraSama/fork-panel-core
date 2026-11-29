@@ -1,10 +1,11 @@
 # Fork Panel Core
 
-Fork de personalización de **XC_VM 2.7.2** (Vateron Media), mantenido como
+Fork de personalización de **XC_VM** (Vateron Media), mantenido como
 `fork-panel-core`.
 
 - Upstream: https://github.com/Vateron-Media/XC_VM
-- Base: XC_VM 2.7.2 / rama `main` del 2026-11-27
+- Base: rama `main`, commit `98cd2d7` (2.7.4-dev, 97 commits después de 2.7.4)
+- Instalación del VPS: XC_VM 2.7.2 con los mismos assets de marca
 - Licencia: **AGPL-3.0** (ver `LICENSE`)
 
 ## Cambios de este fork
