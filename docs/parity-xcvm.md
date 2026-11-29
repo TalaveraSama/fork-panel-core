@@ -29,7 +29,7 @@ Estados:
 | Líneas | CRUD, Argon2id, expiración, `max_connections` | Completo | — |
 | Líneas | Bouquets por línea | Completo | — |
 | Líneas | Límite de conexiones efectivo y rotación | Parcial | El grant aplica `max_connections` con bloqueo y 429; falta cierre/heartbeat y rotación |
-| Líneas | Bloqueo por IP, país, ISP/ASN, user-agent | Faltante | Reglas por línea y global; tests de rechazo |
+| Líneas | Bloqueo por IP, país, ISP/ASN, user-agent | Parcial | IP/CIDR y user-agent por línea aplicados en el grant; faltan país/ISP/ASN |
 | Usuarios | Usuarios, resellers, wallet y créditos | Parcial | Falta auto-servicio reseller completo y grupos |
 | Tickets | Soporte con mensajes y estados | Faltante | Entidad, API, UI, notificación; contrato de estados |
 | Auditoría | Log de acciones admin | Faltante | Quién/qué/cuándo/IP; retención y consulta |

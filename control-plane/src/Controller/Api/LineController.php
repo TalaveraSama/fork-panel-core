@@ -81,6 +81,17 @@ final class LineController
 
         $line = new Line($tenant, (string) $data['username'], password_hash($secret, PASSWORD_ARGON2ID), $maxConnections);
 
+        try {
+            if (array_key_exists('allowed_ips', $data)) {
+                $line->setAllowedIps(is_array($data['allowed_ips']) || is_string($data['allowed_ips']) ? $data['allowed_ips'] : null);
+            }
+            if (array_key_exists('allowed_user_agents', $data)) {
+                $line->setAllowedUserAgents(is_array($data['allowed_user_agents']) || is_string($data['allowed_user_agents']) ? $data['allowed_user_agents'] : null);
+            }
+        } catch (\InvalidArgumentException $exception) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
+        }
+
         $owner = null;
         if (!$this->security->isGranted('ROLE_ADMIN')) {
             $actor = $this->security->getUser();
@@ -151,6 +162,20 @@ final class LineController
         }
         if (isset($data['status'])) {
             $line->setEnabled($data['status'] === 'active');
+        }
+        if (array_key_exists('allowed_ips', $data)) {
+            try {
+                $line->setAllowedIps(is_array($data['allowed_ips']) || is_string($data['allowed_ips']) ? $data['allowed_ips'] : null);
+            } catch (\InvalidArgumentException $exception) {
+                return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
+            }
+        }
+        if (array_key_exists('allowed_user_agents', $data)) {
+            try {
+                $line->setAllowedUserAgents(is_array($data['allowed_user_agents']) || is_string($data['allowed_user_agents']) ? $data['allowed_user_agents'] : null);
+            } catch (\InvalidArgumentException $exception) {
+                return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
+            }
         }
         if (!empty($data['password'])) {
             $line->setSecretHash(password_hash((string) $data['password'], PASSWORD_ARGON2ID));
@@ -297,6 +322,8 @@ final class LineController
             'username' => $line->username(),
             'access_token' => $line->accessToken(),
             'max_connections' => $line->maxConnections(),
+            'allowed_ips' => $line->allowedIps(),
+            'allowed_user_agents' => $line->allowedUserAgents(),
             'expires_at' => $line->expiresAt()?->format(\DATE_ATOM),
             'status' => $line->status(),
             'owner_id' => $line->owner()?->id()->toRfc4122(),

@@ -7,6 +7,7 @@ namespace App\Controller\Api;
 use App\Entity\Line;
 use App\Entity\Stream;
 use App\Entity\User;
+use App\Security\AccessRuleMatcher;
 use App\Streaming\LineSessionService;
 use App\Streaming\StreamGrantService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -81,6 +82,15 @@ final class StreamGrantController
         }
         if ($line->status() !== 'active') {
             return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Line is not active.');
+        }
+
+        $clientIp = (string) $request->getClientIp();
+        if (!AccessRuleMatcher::ipAllowed($clientIp, $line->allowedIps())) {
+            return $this->problem(Response::HTTP_FORBIDDEN, 'This IP is not allowed for the line.');
+        }
+        $userAgent = (string) $request->headers->get('User-Agent', '');
+        if (!AccessRuleMatcher::userAgentAllowed($userAgent, $line->allowedUserAgents())) {
+            return $this->problem(Response::HTTP_FORBIDDEN, 'This user-agent is not allowed for the line.');
         }
 
         $sessionId = $this->sessions->admit($line, $stream, $request->getClientIp());

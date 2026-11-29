@@ -36,6 +36,12 @@ class Line
     #[ORM\Column(name: 'max_connections', type: 'smallint')]
     private int $maxConnections;
 
+    #[ORM\Column(name: 'allowed_ips', type: 'text', nullable: true)]
+    private ?string $allowedIps = null;
+
+    #[ORM\Column(name: 'allowed_user_agents', type: 'text', nullable: true)]
+    private ?string $allowedUserAgents = null;
+
     #[ORM\Column(name: 'expires_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $expiresAt = null;
 
@@ -88,6 +94,60 @@ class Line
     public function maxConnections(): int
     {
         return $this->maxConnections;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function allowedIps(): array
+    {
+        return $this->allowedIps === null || $this->allowedIps === '' ? [] : explode("\n", $this->allowedIps);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function allowedUserAgents(): array
+    {
+        return $this->allowedUserAgents === null || $this->allowedUserAgents === ''
+            ? []
+            : explode("\n", $this->allowedUserAgents);
+    }
+
+    /**
+     * @param array<int,string>|string|null $rules
+     */
+    public function setAllowedIps(array|string|null $rules): void
+    {
+        $this->allowedIps = self::normalizeRules($rules);
+    }
+
+    /**
+     * @param array<int,string>|string|null $rules
+     */
+    public function setAllowedUserAgents(array|string|null $rules): void
+    {
+        $this->allowedUserAgents = self::normalizeRules($rules);
+    }
+
+    /**
+     * @param array<int,string>|string|null $rules
+     */
+    private static function normalizeRules(array|string|null $rules): ?string
+    {
+        if ($rules === null) {
+            return null;
+        }
+        $list = is_array($rules) ? $rules : preg_split('/[\r\n,]+/', $rules);
+        if (!is_array($list)) {
+            return null;
+        }
+        $list = array_values(array_filter(array_map('trim', $list), static fn (string $rule): bool => $rule !== ''));
+        if (count($list) > 100) {
+            throw new \InvalidArgumentException('At most 100 rules are allowed.');
+        }
+
+        return $list === [] ? null : implode("\n", array_unique($list));
     }
 
     public function expiresAt(): ?\DateTimeImmutable
