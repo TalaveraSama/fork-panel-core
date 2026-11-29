@@ -53,6 +53,16 @@ export interface TicketDetail extends Ticket {
   messages: TicketMessage[]
 }
 
+export interface AuditEntry {
+  id: string
+  actor: string | null
+  method: string
+  path: string
+  status: number
+  ip: string | null
+  created_at: string
+}
+
 export interface Server {
   id: string
   name: string
@@ -459,4 +469,5 @@ export const api = {
     request<TicketMessage>(`/api/v1/tickets/${id}/messages`, { method: 'POST', body: JSON.stringify({ body }) }),
   updateTicket: (id: string, body: Record<string, unknown>) =>
     request<Ticket>(`/api/v1/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  audit: (limit = 100) => request<{ data: AuditEntry[] }>(`/api/v1/audit?limit=${limit}`),
 }

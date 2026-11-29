@@ -32,7 +32,7 @@ Estados:
 | Líneas | Bloqueo por IP, país, ISP/ASN, user-agent | Parcial | IP/CIDR y user-agent por línea aplicados en el grant; faltan país/ISP/ASN |
 | Usuarios | Usuarios, resellers, wallet y créditos | Parcial | Falta auto-servicio reseller completo y grupos |
 | Tickets | Soporte con mensajes y estados | Parcial | Hilos, estados y UI propios; faltan asignación, notificaciones y adjuntos |
-| Auditoría | Log de acciones admin | Faltante | Quién/qué/cuándo/IP; retención y consulta |
+| Auditoría | Log de acciones admin | Parcial | Mutaciones API con actor/IP/estado y UI; faltan retención, exportación y eventos de login |
 | Catálogo | Streams live/movie/series | Completo | — |
 | Catálogo | Categorías y orden | Parcial | Falta CRUD de categorías y orden estable |
 | Catálogo | Bouquets ordenados | Completo | — |
