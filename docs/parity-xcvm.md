@@ -40,11 +40,12 @@ Estados:
 | EPG | Import/export XMLTV, canales, programas | Completo | Falta importador incremental y mapeo automático |
 | VOD | Películas, series, episodios, S3 | Completo | — |
 | VOD | Timeshift / archivo | Faltante | Ventana, segmentos, playlist y retención |
-| VOD | Grabaciones programadas | Faltante | Programación, cuota, descarga y limpieza |
+| VOD | Grabaciones programadas | Completo | Programación, ejecución ffmpeg, estado, descarga, borrado y comando de retención; verificado en VPS |
 | Motor | Copia/transcode FFmpeg, progreso, backoff | Completo | — |
 | Motor | Cola VOD y MP4 fast-start | Completo | — |
 | Motor | Ingesta RTMP | Faltante | Endpoint de publicación y conversión a HLS |
-| Motor | Thumbnails y subtítulos | Faltante | Generación, almacenamiento y entrega |
+| Motor | Miniaturas de streams | Completo | Generación ffmpeg, JPEG 320 px, API autenticada y vista previa en UI |
+| Motor | Subtítulos | Faltante | Ingesta, almacenamiento y entrega HLS |
 | Entrega | Gateway HLS, caché, Range, SSRF | Completo | — |
 | Entrega | Fanout multi-cliente | Faltante | Un proceso por canal, clientes adheridos, métricas |
 | Entrega | Balanceo HTTP propio (sticky/least-active) | Completo | Ver `loadbalancer/` |
@@ -56,13 +57,40 @@ Estados:
 | Web | Búsqueda global y acciones masivas | Completo | Búsqueda global y bulk enable/disable en streams, líneas y usuarios |
 | Facturación | Planes, facturas, wallet | Parcial | Falta renovación, impuestos, PDF y pasarela |
 | Módulos | Registro de módulos | Parcial | Falta instalar/actualizar/desinstalar con firma |
-| Operación | Backups cifrados y timer | Completo | Falta simulacro de restore |
-| Operación | Updates y rollback del panel | Faltante | Canal de release, checksum y rollback |
-| Operación | Métricas Prometheus y alertas | Parcial | `/v1/stats`; falta exporter y reglas |
+| Operación | Backups PostgreSQL y verificación | Parcial | `pg_dump`, listado, descarga y `pg_restore --list`; faltan cifrado, timer y simulacro de restore |
+| Operación | Updates y rollback del panel | Parcial | Versión, backups, verificación y modo mantenimiento; faltan canal de release, checksum y rollback automático |
+| Operación | Métricas Prometheus y alertas | Completo | `/api/v1/metrics` con token + reglas en `deploy/prometheus/` |
 | Seguridad | 2FA, rate limit login, bloqueo por fuerza bruta | Completo | TOTP con UI, códigos de recuperación de un solo uso, rate limit nginx y bloqueo 5/15 min |
 | Seguridad | Blocklist IP/ASN/UA | Completo | Blocklist global IP/CIDR, UA, país, ASN e ISP con GeoIP local y refresco mensual |
 | Escala | HA multi-nodo y GeoDNS | Bloqueado | Requiere ≥2 servidores y DNS |
 | Calidad | Carga 500 sesiones / 1 Gbps | Bloqueado | Requiere hardware de prueba |
+
+## Estado al cierre de la ronda 40
+
+Verificado en el VPS 81:
+
+- Panel `http://81.181.198.198/` sirviendo login/API.
+- Suite PHP: **88 tests / 451 assertions**.
+- Go: data-plane y load balancer con tests propios.
+- Límite de sesiones, heartbeat de cliente y data plane, rotación y bloqueos IP/UA/país/ASN/ISP.
+- 2FA TOTP + códigos de recuperación, brute force y modo mantenimiento.
+- Tickets con mensajes, adjuntos, asignación y notificaciones in-app.
+- Grabaciones: 10 s y 5 s completadas y descargadas (2.04 MB / 527 KB).
+- Miniaturas: JPEG de 10,287 bytes servido y visible en la UI.
+- GeoIP: 362,998 rangos de país y 409,312 de ASN; bloqueo NI verificado.
+- LB dinámico: alta y retirada de nodo sano verificadas; leases con revocación.
+- Auditoría: CSV exportado y purga; métricas con token (403 sin token).
+- Backups: dump de 11.7 MB, verificación de 172 entradas y descarga 200.
+
+Brechas que impiden declarar paridad completa:
+
+1. Timeshift/archivo y subtítulos.
+2. RTMP ingest, fanout multi-cliente y MAG/Stalker/Enigma2.
+3. HA real de base de datos/almacenamiento y GeoDNS.
+4. Canal de releases firmado, checksum y rollback automático.
+5. RBAC granular, auto-servicio reseller y facturación completa.
+6. Notificaciones email/push y auditoría de login.
+7. Pruebas de carga (500 sesiones / 1 Gbps) en hardware adecuado.
 
 ## Puertas de aceptación
 
