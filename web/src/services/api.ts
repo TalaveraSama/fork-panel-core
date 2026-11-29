@@ -564,6 +564,8 @@ export const api = {
   systemVersion: () => request<{ version: string; php: string; time: string }>('/api/v1/system/version'),
   backups: () => request<{ data: BackupFile[] }>('/api/v1/system/backups'),
   createBackup: () => request<BackupFile>('/api/v1/system/backups', { method: 'POST' }),
+  verifyBackup: (name: string) =>
+    request<{ ok: boolean; entries: number; error: string | null }>(`/api/v1/system/backups/${encodeURIComponent(name)}/verify`, { method: 'POST' }),
   downloadBackup: async (name: string): Promise<Blob> => {
     const token = localStorage.getItem('fpc_token')
     const response = await fetch(`${API_BASE}/api/v1/system/backups/${encodeURIComponent(name)}`, {

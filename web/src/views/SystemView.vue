@@ -40,6 +40,11 @@ async function download(file: BackupFile): Promise<void> {
   URL.revokeObjectURL(link.href)
 }
 
+async function verify(file: BackupFile): Promise<void> {
+  const result = await api.verifyBackup(file.name)
+  window.alert(result.ok ? `Backup OK: ${result.entries} entries.` : `Backup invalid: ${result.error ?? 'unknown error'}`)
+}
+
 function size(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`
 }
@@ -70,7 +75,10 @@ onMounted(load)
             <td><code>{{ file.name }}</code></td>
             <td>{{ size(file.size) }}</td>
             <td>{{ new Date(file.created_at).toLocaleString() }}</td>
-            <td class="right"><button class="small" @click="download(file)">Download</button></td>
+            <td class="right">
+              <button class="small" @click="verify(file)">Verify</button>
+              <button class="small" @click="download(file)">Download</button>
+            </td>
           </tr>
           <tr v-if="backups.length === 0"><td colspan="4" class="muted">No backups yet.</td></tr>
         </tbody>

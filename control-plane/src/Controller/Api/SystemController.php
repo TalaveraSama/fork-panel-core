@@ -54,6 +54,16 @@ final class SystemController
         }
     }
 
+    #[Route('/api/v1/system/backups/{name}/verify', name: 'api_system_backup_verify', methods: ['POST'])]
+    public function verify(string $name): JsonResponse
+    {
+        if (!$this->admin()) {
+            return new JsonResponse(['detail' => 'Owner or admin role required.'], 403);
+        }
+
+        return new JsonResponse($this->backups->verify($name));
+    }
+
     #[Route('/api/v1/system/backups/{name}', name: 'api_system_backup_download', methods: ['GET'])]
     public function download(string $name): Response
     {

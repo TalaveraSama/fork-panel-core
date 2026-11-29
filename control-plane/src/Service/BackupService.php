@@ -86,4 +86,25 @@ final class BackupService
 
         return 'dev';
     }
+
+    /**
+     * @return array{ok:bool,entries:int,error:?string}
+     */
+    public function verify(string $name): array
+    {
+        $path = $this->path($name);
+        if ($path === null) {
+            return ['ok' => false, 'entries' => 0, 'error' => 'Backup not found.'];
+        }
+
+        $output = [];
+        $code = 0;
+        exec('/usr/bin/pg_restore --list ' . escapeshellarg($path) . ' 2>&1', $output, $code);
+        if ($code !== 0) {
+            return ['ok' => false, 'entries' => 0, 'error' => implode(' ', array_slice($output, 0, 3))];
+        }
+        $entries = count(array_filter($output, static fn (string $line): bool => trim($line) !== '' && !str_starts_with(trim($line), ';')));
+
+        return ['ok' => $entries > 0, 'entries' => $entries, 'error' => null];
+    }
 }
