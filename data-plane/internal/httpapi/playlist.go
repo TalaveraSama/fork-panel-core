@@ -31,7 +31,12 @@ func (s *Server) playlist(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	body, err := fetchPlaylist(claims.URL)
+	body, shared, err := s.playlists.get(claims.URL, func() (string, error) {
+		return fetchPlaylist(claims.URL)
+	})
+	if shared {
+		s.metrics.PlaylistShared.Add(1)
+	}
 	if err != nil {
 		s.metrics.Errors.Add(1)
 		writeProblem(w, http.StatusBadGateway, "origin_error", "The playlist could not be read.")

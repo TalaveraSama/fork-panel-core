@@ -21,6 +21,7 @@ type Metrics struct {
 	Bytes     atomic.Uint64
 	Errors    atomic.Uint64
 	Offline   atomic.Uint64
+	PlaylistShared atomic.Uint64
 }
 
 type Server struct {
@@ -31,10 +32,11 @@ type Server struct {
 	offlineFile string
 	started     time.Time
 	heartbeats  *sessionHeartbeat
+	playlists   *playlistCache
 }
 
 func New(signer *token.Signer, mediaCache *cache.Cache) *Server {
-	s := &Server{signer: signer, cache: mediaCache, mux: http.NewServeMux(), started: time.Now()}
+	s := &Server{signer: signer, cache: mediaCache, mux: http.NewServeMux(), started: time.Now(), playlists: newPlaylistCache()}
 	s.mux.HandleFunc("GET /healthz", s.health)
 	s.mux.HandleFunc("GET /readyz", s.ready)
 	s.mux.HandleFunc("GET /metrics", s.metricsHandler)
@@ -94,6 +96,7 @@ func (s *Server) stats(w http.ResponseWriter, _ *http.Request) {
 		`,"bytes":`+uitoa(s.metrics.Bytes.Load())+
 		`,"errors":`+uitoa(s.metrics.Errors.Load())+
 		`,"offline_fallbacks":`+uitoa(s.metrics.Offline.Load())+
+		`,"playlist_shared":`+uitoa(s.metrics.PlaylistShared.Load())+
 		`,"uptime_seconds":`+uitoa(uint64(time.Since(s.started).Seconds()))+`}`)
 }
 

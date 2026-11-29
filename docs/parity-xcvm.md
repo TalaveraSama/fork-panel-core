@@ -47,7 +47,7 @@ Estados:
 | Motor | Miniaturas de streams | Completo | Generación ffmpeg, JPEG 320 px, API autenticada y vista previa en UI |
 | Motor | Subtítulos | Parcial | VTT sidecar por stream y pista en el player; falta muxing/entrega HLS |
 | Entrega | Gateway HLS, caché, Range, SSRF | Completo | — |
-| Entrega | Fanout multi-cliente | Faltante | Un proceso por canal, clientes adheridos, métricas |
+| Entrega | Fanout multi-cliente | Parcial | Single-flight de segmentos y playlists con métrica `playlist_shared`; falta un proceso por canal con clientes adheridos |
 | Entrega | Balanceo HTTP propio (sticky/least-active) | Completo | Ver `loadbalancer/` |
 | Entrega | Registro de nodos y leases | Completo | Heartbeat, UI, LB dinámico, auto-registro, drenaje y leases con expiración/revocación |
 | Dispositivos | API Xtream (`player_api`, `get.php`, XMLTV) | Completo | — |
