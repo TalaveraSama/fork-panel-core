@@ -61,6 +61,18 @@ export interface TicketMessage {
   created_at: string
 }
 
+export interface Provider {
+  id: string
+  name: string
+  kind: string
+  url: string
+  enabled: boolean
+  last_status: string
+  last_error: string | null
+  last_check_at: string | null
+  created_at: string
+}
+
 export interface Recording {
   id: string
   stream_id: string
@@ -592,6 +604,11 @@ export const api = {
     request<Recording>('/api/v1/recordings', { method: 'POST', body: JSON.stringify(body) }),
   cancelRecording: (id: string) =>
     request<Recording>(`/api/v1/recordings/${id}/cancel`, { method: 'POST' }),
+  providers: () => request<{ data: Provider[] }>('/api/v1/providers'),
+  createProvider: (body: Record<string, unknown>) =>
+    request<Provider>('/api/v1/providers', { method: 'POST', body: JSON.stringify(body) }),
+  deleteProvider: (id: string) => request<void>(`/api/v1/providers/${id}`, { method: 'DELETE' }),
+  checkProvider: (id: string) => request<Provider>(`/api/v1/providers/${id}/check`, { method: 'POST' }),
   deleteRecording: (id: string) => request<void>(`/api/v1/recordings/${id}`, { method: 'DELETE' }),
   downloadRecording: async (id: string): Promise<Blob> => {
     const token = localStorage.getItem('fpc_token')

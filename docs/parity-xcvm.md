@@ -36,7 +36,7 @@ Estados:
 | Catálogo | Streams live/movie/series | Completo | — |
 | Catálogo | Categorías y orden | Parcial | Falta CRUD de categorías y orden estable |
 | Catálogo | Bouquets ordenados | Completo | — |
-| Catálogo | Providers/fuentes y salud por origen | Faltante | Alta de proveedor, reintentos, métricas |
+| Catálogo | Providers/fuentes y salud por origen | Parcial | CRUD M3U/Xtream/XMLTV y check manual; faltan reintentos, importación y métricas |
 | EPG | Import/export XMLTV, canales, programas | Completo | Falta importador incremental y mapeo automático |
 | VOD | Películas, series, episodios, S3 | Completo | — |
 | VOD | Timeshift / archivo | Faltante | Ventana, segmentos, playlist y retención |
