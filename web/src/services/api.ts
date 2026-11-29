@@ -11,6 +11,9 @@ export interface Line {
   id: string
   username: string
   max_connections: number
+  connection_policy: 'reject' | 'rotate' | string
+  allowed_ips: string[]
+  allowed_user_agents: string[]
   expires_at: string | null
   status: 'active' | 'expired' | 'disabled'
   owner_id: string | null

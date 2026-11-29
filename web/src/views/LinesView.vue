@@ -19,6 +19,9 @@ const form = reactive({
   username: '',
   password: '',
   max_connections: 1,
+  connection_policy: 'reject',
+  allowed_ips: '',
+  allowed_user_agents: '',
   expires_at: '',
   owner_id: '',
 })
@@ -55,12 +58,18 @@ async function create(): Promise<void> {
       username: form.username,
       password: form.password,
       max_connections: form.max_connections,
+      connection_policy: form.connection_policy,
+      allowed_ips: splitRules(form.allowed_ips),
+      allowed_user_agents: splitRules(form.allowed_user_agents),
       expires_at: form.expires_at || null,
       owner_id: form.owner_id || null,
     })
     createdSecret.value = { username: line.username, secret: line.secret }
     form.username = ''
     form.password = ''
+    form.connection_policy = 'reject'
+    form.allowed_ips = ''
+    form.allowed_user_agents = ''
     form.expires_at = ''
     form.owner_id = ''
     showForm.value = false
@@ -80,6 +89,26 @@ async function editLimit(line: Line): Promise<void> {
   if (raw === null) return
   await api.updateLine(line.id, { max_connections: Number(raw) })
   await load()
+}
+
+async function editPolicy(line: Line): Promise<void> {
+  const policy = window.prompt('Connection policy: reject or rotate', line.connection_policy)
+  if (policy === null) return
+  await api.updateLine(line.id, { connection_policy: policy.trim() })
+  await load()
+}
+
+async function editRules(line: Line): Promise<void> {
+  const ips = window.prompt('Allowed IP/CIDR, comma separated (empty = all)', line.allowed_ips.join(', '))
+  if (ips === null) return
+  const agents = window.prompt('Allowed user-agent regex, comma separated (empty = all)', line.allowed_user_agents.join(', '))
+  if (agents === null) return
+  await api.updateLine(line.id, { allowed_ips: splitRules(ips), allowed_user_agents: splitRules(agents) })
+  await load()
+}
+
+function splitRules(value: string): string[] {
+  return value.split(/[\n,]+/).map((rule) => rule.trim()).filter(Boolean)
 }
 
 async function remove(line: Line): Promise<void> {
@@ -144,6 +173,21 @@ onMounted(load)
           <input v-model.number="form.max_connections" type="number" min="1" max="100" />
         </label>
         <label>
+          Connection policy
+          <select v-model="form.connection_policy">
+            <option value="reject">Reject extra connections</option>
+            <option value="rotate">Rotate oldest session</option>
+          </select>
+        </label>
+        <label>
+          Allowed IPs / CIDR
+          <input v-model="form.allowed_ips" placeholder="203.0.113.0/24, 198.51.100.7" />
+        </label>
+        <label>
+          Allowed user-agents
+          <input v-model="form.allowed_user_agents" placeholder="#VLC#i, Mozilla/5.0" />
+        </label>
+        <label>
           Expires
           <input v-model="form.expires_at" type="date" />
         </label>
@@ -172,12 +216,14 @@ onMounted(load)
           <tr v-for="line in lines" :key="line.id">
             <td><strong>{{ line.username }}</strong></td>
             <td><span :class="['badge', line.status]">{{ line.status }}</span></td>
-            <td>{{ line.max_connections }}</td>
+            <td>{{ line.max_connections }} · {{ line.connection_policy }}</td>
             <td>{{ formatDate(line.expires_at) }}</td>
             <td class="muted">{{ line.owner_email || '—' }}</td>
             <td class="actions">
               <button class="link-button" @click="openBouquets(line)">Bouquets</button>
               <button class="link-button" @click="editLimit(line)">Limit</button>
+              <button class="link-button" @click="editPolicy(line)">Policy</button>
+              <button class="link-button" @click="editRules(line)">Rules</button>
               <button class="link-button" @click="toggle(line)">{{ line.status === 'active' ? 'Disable' : 'Enable' }}</button>
               <button class="link-button danger" @click="remove(line)">Delete</button>
             </td>
