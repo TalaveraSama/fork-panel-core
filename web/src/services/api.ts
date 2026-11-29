@@ -32,6 +32,27 @@ export interface Stream {
   created_at: string
 }
 
+export interface Ticket {
+  id: string
+  subject: string
+  status: 'open' | 'pending' | 'closed' | string
+  priority: string
+  author: string
+  created_at: string
+  updated_at: string
+}
+
+export interface TicketMessage {
+  id: string
+  author: string
+  body: string
+  created_at: string
+}
+
+export interface TicketDetail extends Ticket {
+  messages: TicketMessage[]
+}
+
 export interface Server {
   id: string
   name: string
@@ -430,4 +451,12 @@ export const api = {
   updateServer: (id: string, body: Record<string, unknown>) =>
     request<Server>(`/api/v1/servers/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteServer: (id: string) => request<void>(`/api/v1/servers/${id}`, { method: 'DELETE' }),
+  tickets: () => request<{ data: Ticket[] }>('/api/v1/tickets'),
+  ticket: (id: string) => request<TicketDetail>(`/api/v1/tickets/${id}`),
+  createTicket: (body: Record<string, unknown>) =>
+    request<TicketDetail>('/api/v1/tickets', { method: 'POST', body: JSON.stringify(body) }),
+  addTicketMessage: (id: string, body: string) =>
+    request<TicketMessage>(`/api/v1/tickets/${id}/messages`, { method: 'POST', body: JSON.stringify({ body }) }),
+  updateTicket: (id: string, body: Record<string, unknown>) =>
+    request<Ticket>(`/api/v1/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
 }

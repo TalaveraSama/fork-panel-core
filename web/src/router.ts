@@ -20,6 +20,7 @@ import TranscodeProfilesView from './views/TranscodeProfilesView.vue'
 import FfmpegSettingsView from './views/FfmpegSettingsView.vue'
 import ModulesView from './views/ModulesView.vue'
 import ServersView from './views/ServersView.vue'
+import TicketsView from './views/TicketsView.vue'
 import PlayerView from './views/PlayerView.vue'
 
 export const pinia = createPinia()
@@ -31,6 +32,7 @@ export const router = createRouter({
     { path: '/', name: 'dashboard', component: DashboardView },
     { path: '/engine', name: 'engine', component: EngineView },
     { path: '/servers', name: 'servers', component: ServersView },
+    { path: '/tickets', name: 'tickets', component: TicketsView },
     { path: '/lines', name: 'lines', component: LinesView },
     { path: '/streams', name: 'streams', component: StreamsView },
     { path: '/movies', name: 'movies', component: MoviesView },

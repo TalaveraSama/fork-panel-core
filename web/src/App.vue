@@ -27,6 +27,7 @@ const pageTitle = computed(() => {
     dashboard: 'Dashboard',
     engine: 'Engine',
     servers: 'Servers',
+    tickets: 'Tickets',
     lines: 'Lines',
     streams: 'Streams',
     movies: 'Movies',
@@ -179,6 +180,11 @@ function logout(): void {
             <li v-if="canManage" class="nav-item">
               <router-link to="/users" class="nav-link" :class="{ active: isActive('/users') }">
                 <i class="nav-icon fas fa-user-cog"></i><p>Users</p>
+              </router-link>
+            </li>
+            <li v-if="canManage" class="nav-item">
+              <router-link to="/tickets" class="nav-link" :class="{ active: isActive('/tickets') }">
+                <i class="nav-icon fas fa-life-ring"></i><p>Tickets</p>
               </router-link>
             </li>
             <li v-if="canManage" class="nav-item">

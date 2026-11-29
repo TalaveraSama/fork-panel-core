@@ -31,7 +31,7 @@ Estados:
 | Líneas | Límite de conexiones efectivo y rotación | Parcial | El grant aplica `max_connections` con bloqueo y 429; falta cierre/heartbeat y rotación |
 | Líneas | Bloqueo por IP, país, ISP/ASN, user-agent | Parcial | IP/CIDR y user-agent por línea aplicados en el grant; faltan país/ISP/ASN |
 | Usuarios | Usuarios, resellers, wallet y créditos | Parcial | Falta auto-servicio reseller completo y grupos |
-| Tickets | Soporte con mensajes y estados | Faltante | Entidad, API, UI, notificación; contrato de estados |
+| Tickets | Soporte con mensajes y estados | Parcial | Hilos, estados y UI propios; faltan asignación, notificaciones y adjuntos |
 | Auditoría | Log de acciones admin | Faltante | Quién/qué/cuándo/IP; retención y consulta |
 | Catálogo | Streams live/movie/series | Completo | — |
 | Catálogo | Categorías y orden | Parcial | Falta CRUD de categorías y orden estable |
