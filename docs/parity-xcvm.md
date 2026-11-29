@@ -48,7 +48,7 @@ Estados:
 | Entrega | Gateway HLS, caché, Range, SSRF | Completo | — |
 | Entrega | Fanout multi-cliente | Faltante | Un proceso por canal, clientes adheridos, métricas |
 | Entrega | Balanceo HTTP propio (sticky/least-active) | Completo | Ver `loadbalancer/` |
-| Entrega | Registro de nodos y leases | Parcial | Heartbeat, UI, LB dinámico, auto-registro del panel y drenaje; faltan leases |
+| Entrega | Registro de nodos y leases | Completo | Heartbeat, UI, LB dinámico, auto-registro, drenaje y leases con expiración/revocación |
 | Dispositivos | API Xtream (`player_api`, `get.php`, XMLTV) | Completo | — |
 | Dispositivos | MAG / Stalker portal | Faltante | Endpoints, MAC, perfiles y contabilidad |
 | Dispositivos | Enigma2 | Faltante | Endpoint y formato de canales |

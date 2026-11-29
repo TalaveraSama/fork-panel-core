@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\Entity\Server;
+use App\Entity\ServerLease;
 use App\Entity\Tenant;
 use App\Entity\User;
+use App\Security\ServerLeaseService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -20,6 +22,7 @@ final class ServerController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
+        private readonly ServerLeaseService $leases,
         private readonly string $lbRegistryToken = '',
         private readonly string $lbMainUrl = '',
     ) {
@@ -177,6 +180,62 @@ final class ServerController
         return new JsonResponse($this->present($server));
     }
 
+    #[Route('/api/v1/servers/{id}/leases', name: 'api_servers_lease_issue', methods: ['POST'])]
+    public function issueLease(string $id, Request $request): JsonResponse
+    {
+        $server = $this->find($id);
+        if ($server === null) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Server not found.');
+        }
+        $data = json_decode($request->getContent(), true);
+        $ttl = is_array($data) && isset($data['ttl_seconds']) ? (int) $data['ttl_seconds'] : 3600;
+        $issued = $this->leases->issue($server, min(86400, max(60, $ttl)));
+
+        return new JsonResponse([
+            'lease_id' => $issued['lease']->id()->toRfc4122(),
+            'token' => $issued['token'],
+            'expires_at' => $issued['lease']->expiresAt()->format(\DATE_ATOM),
+        ], Response::HTTP_CREATED);
+    }
+
+    #[Route('/api/v1/servers/{id}/leases', name: 'api_servers_lease_list', methods: ['GET'])]
+    public function listLeases(string $id): JsonResponse
+    {
+        $server = $this->find($id);
+        if ($server === null) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Server not found.');
+        }
+        $leases = $this->em->getRepository(ServerLease::class)->findBy(['server' => $server], ['issuedAt' => 'DESC'], 100);
+
+        return new JsonResponse(['data' => array_map(static fn (ServerLease $lease): array => [
+            'id' => $lease->id()->toRfc4122(),
+            'issued_at' => $lease->issuedAt()->format(\DATE_ATOM),
+            'expires_at' => $lease->expiresAt()->format(\DATE_ATOM),
+            'revoked_at' => $lease->revokedAt()?->format(\DATE_ATOM),
+            'active' => $lease->active(),
+        ], $leases)]);
+    }
+
+    #[Route('/api/v1/servers/{id}/leases/{leaseId}', name: 'api_servers_lease_revoke', methods: ['DELETE'])]
+    public function revokeLease(string $id, string $leaseId): JsonResponse
+    {
+        $server = $this->find($id);
+        if ($server === null) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Server not found.');
+        }
+        try {
+            $lease = $this->em->find(ServerLease::class, Uuid::fromString($leaseId));
+        } catch (\InvalidArgumentException) {
+            $lease = null;
+        }
+        if (!$lease instanceof ServerLease || !$lease->server()->id()->equals($server->id())) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Lease not found.');
+        }
+        $this->leases->revoke($lease);
+
+        return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+    }
+
     #[Route('/api/v1/servers/{id}/heartbeat', name: 'api_servers_heartbeat', methods: ['POST'])]
     public function heartbeat(string $id, Request $request): JsonResponse
     {
@@ -191,9 +250,17 @@ final class ServerController
             return $this->problem(Response::HTTP_NOT_FOUND, 'Server not found.');
         }
 
-        $token = (string) $request->headers->get('X-Server-Token', '');
-        if ($token === '' || !hash_equals($server->heartbeatTokenHash(), hash('sha256', $token))) {
-            return $this->problem(Response::HTTP_UNAUTHORIZED, 'Invalid server token.');
+        $leaseToken = (string) $request->headers->get('X-Server-Lease', '');
+        if ($leaseToken !== '') {
+            $lease = $this->leases->active($leaseToken);
+            if ($lease === null || !$lease->server()->id()->equals($server->id())) {
+                return $this->problem(Response::HTTP_UNAUTHORIZED, 'Invalid or expired server lease.');
+            }
+        } else {
+            $token = (string) $request->headers->get('X-Server-Token', '');
+            if ($token === '' || !hash_equals($server->heartbeatTokenHash(), hash('sha256', $token))) {
+                return $this->problem(Response::HTTP_UNAUTHORIZED, 'Invalid server token.');
+            }
         }
 
         $server->touch();
