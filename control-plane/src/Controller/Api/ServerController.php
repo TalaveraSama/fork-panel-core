@@ -1,0 +1,220 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Api;
+
+use App\Entity\Server;
+use App\Entity\Tenant;
+use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Uid\Uuid;
+
+final class ServerController
+{
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly Security $security,
+    ) {
+    }
+
+    #[Route('/api/v1/servers', name: 'api_servers_list', methods: ['GET'])]
+    public function list(): JsonResponse
+    {
+        $tenant = $this->tenant();
+        if ($tenant === null || !$this->canManage()) {
+            return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
+        }
+
+        $servers = $this->em->getRepository(Server::class)->findBy(
+            ['tenant' => $tenant],
+            ['name' => 'ASC']
+        );
+
+        return new JsonResponse(['data' => array_map($this->present(...), $servers)]);
+    }
+
+    #[Route('/api/v1/servers', name: 'api_servers_create', methods: ['POST'])]
+    public function create(Request $request): JsonResponse
+    {
+        $tenant = $this->tenant();
+        if ($tenant === null || !$this->canManage()) {
+            return $this->problem(Response::HTTP_FORBIDDEN, 'Owner or admin role required.');
+        }
+
+        $data = json_decode($request->getContent(), true);
+        if (!is_array($data) || empty($data['name']) || empty($data['host'])) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'name and host are required.');
+        }
+
+        try {
+            $server = new Server(
+                $tenant,
+                (string) $data['name'],
+                (string) $data['host'],
+                isset($data['port']) ? (int) $data['port'] : 80,
+                isset($data['role']) ? (string) $data['role'] : 'edge'
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
+        }
+
+        $server->setEnabled(isset($data['enabled']) ? (bool) $data['enabled'] : true);
+        $heartbeatToken = bin2hex(random_bytes(24));
+        $server->setHeartbeatTokenHash(hash('sha256', $heartbeatToken));
+
+        $this->em->persist($server);
+        $this->em->flush();
+
+        $payload = $this->present($server);
+        $payload['heartbeat_token'] = $heartbeatToken;
+
+        return new JsonResponse($payload, Response::HTTP_CREATED);
+    }
+
+    #[Route('/api/v1/servers/{id}', name: 'api_servers_show', methods: ['GET'])]
+    public function show(string $id): JsonResponse
+    {
+        $server = $this->find($id);
+
+        return $server === null
+            ? $this->problem(Response::HTTP_NOT_FOUND, 'Server not found.')
+            : new JsonResponse($this->present($server));
+    }
+
+    #[Route('/api/v1/servers/{id}', name: 'api_servers_update', methods: ['PATCH'])]
+    public function update(string $id, Request $request): JsonResponse
+    {
+        $server = $this->find($id);
+        if ($server === null) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Server not found.');
+        }
+
+        $data = json_decode($request->getContent(), true);
+        if (!is_array($data)) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Invalid JSON body.');
+        }
+
+        try {
+            if (isset($data['name'])) $server->rename((string) $data['name']);
+            if (isset($data['host']) || isset($data['port'])) {
+                $server->setEndpoint(
+                    isset($data['host']) ? (string) $data['host'] : $server->host(),
+                    isset($data['port']) ? (int) $data['port'] : $server->port()
+                );
+            }
+            if (isset($data['role'])) $server->setRole((string) $data['role']);
+            if (isset($data['enabled'])) $server->setEnabled((bool) $data['enabled']);
+        } catch (\InvalidArgumentException $exception) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, $exception->getMessage());
+        }
+
+        $this->em->flush();
+
+        return new JsonResponse($this->present($server));
+    }
+
+    #[Route('/api/v1/servers/{id}', name: 'api_servers_delete', methods: ['DELETE'])]
+    public function delete(string $id): JsonResponse
+    {
+        $server = $this->find($id);
+        if ($server === null) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Server not found.');
+        }
+
+        $this->em->remove($server);
+        $this->em->flush();
+
+        return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+    }
+
+    #[Route('/api/v1/servers/{id}/heartbeat', name: 'api_servers_heartbeat', methods: ['POST'])]
+    public function heartbeat(string $id, Request $request): JsonResponse
+    {
+        try {
+            $uuid = Uuid::fromString($id);
+        } catch (\InvalidArgumentException) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Server not found.');
+        }
+
+        $server = $this->em->find(Server::class, $uuid);
+        if (!$server instanceof Server || !$server->enabled()) {
+            return $this->problem(Response::HTTP_NOT_FOUND, 'Server not found.');
+        }
+
+        $token = (string) $request->headers->get('X-Server-Token', '');
+        if ($token === '' || !hash_equals($server->heartbeatTokenHash(), hash('sha256', $token))) {
+            return $this->problem(Response::HTTP_UNAUTHORIZED, 'Invalid server token.');
+        }
+
+        $server->touch();
+        $this->em->flush();
+
+        return new JsonResponse([
+            'status' => 'ok',
+            'server' => $server->name(),
+            'last_seen_at' => $server->lastSeenAt()?->format(\DATE_ATOM),
+        ]);
+    }
+
+    private function find(string $id): ?Server
+    {
+        $tenant = $this->tenant();
+        if ($tenant === null || !$this->canManage()) {
+            return null;
+        }
+
+        try {
+            $server = $this->em->find(Server::class, Uuid::fromString($id));
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+
+        return $server instanceof Server && $server->tenant()->id()->equals($tenant->id()) ? $server : null;
+    }
+
+    private function tenant(): ?Tenant
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof User ? $user->tenant() : null;
+    }
+
+    private function canManage(): bool
+    {
+        return $this->security->isGranted('ROLE_ADMIN');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function present(Server $server): array
+    {
+        return [
+            'id' => $server->id()->toRfc4122(),
+            'name' => $server->name(),
+            'host' => $server->host(),
+            'port' => $server->port(),
+            'role' => $server->role(),
+            'enabled' => $server->enabled(),
+            'healthy' => $server->healthy(),
+            'last_seen_at' => $server->lastSeenAt()?->format(\DATE_ATOM),
+            'created_at' => $server->createdAt()->format(\DATE_ATOM),
+        ];
+    }
+
+    private function problem(int $status, string $detail): JsonResponse
+    {
+        return new JsonResponse([
+            'type' => 'about:blank',
+            'title' => $status === Response::HTTP_FORBIDDEN ? 'Forbidden' : 'Error',
+            'status' => $status,
+            'detail' => $detail,
+        ], $status);
+    }
+}
