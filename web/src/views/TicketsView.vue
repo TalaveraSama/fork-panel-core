@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { api, type Ticket, type TicketDetail } from '../services/api'
+import { api, type Ticket, type TicketAttachment, type TicketDetail } from '../services/api'
 
 const tickets = ref<Ticket[]>([])
 const selected = ref<TicketDetail | null>(null)
@@ -8,6 +8,9 @@ const loading = ref(true)
 const error = ref('')
 const form = reactive({ subject: '', body: '' })
 const reply = ref('')
+const attachments = ref<TicketAttachment[]>([])
+const pendingFile = ref<File | null>(null)
+const uploading = ref(false)
 
 async function load(): Promise<void> {
   loading.value = true
@@ -25,9 +28,39 @@ async function load(): Promise<void> {
 async function open(ticket: Ticket): Promise<void> {
   try {
     selected.value = await api.ticket(ticket.id)
+    attachments.value = (await api.ticketAttachments(ticket.id)).data
   } catch (exception) {
     error.value = exception instanceof Error ? exception.message : 'Failed to open ticket'
   }
+}
+
+function chooseFile(event: Event): void {
+  const input = event.target as HTMLInputElement
+  pendingFile.value = input.files?.[0] ?? null
+}
+
+async function upload(): Promise<void> {
+  if (!selected.value || !pendingFile.value) return
+  uploading.value = true
+  try {
+    await api.uploadTicketAttachment(selected.value.id, pendingFile.value)
+    pendingFile.value = null
+    attachments.value = (await api.ticketAttachments(selected.value.id)).data
+  } catch (exception) {
+    error.value = exception instanceof Error ? exception.message : 'Upload failed'
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function download(file: TicketAttachment): Promise<void> {
+  if (!selected.value) return
+  const blob = await api.downloadTicketAttachment(selected.value.id, file.id)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = file.file_name
+  link.click()
+  URL.revokeObjectURL(link.href)
 }
 
 async function create(): Promise<void> {
@@ -123,6 +156,23 @@ onMounted(load)
           </article>
         </div>
 
+        <form class="form-grid" @submit.prevent="upload">
+          <label>
+            Attachment <small class="muted">(max 10 MB)</small>
+            <input type="file" @change="chooseFile" />
+          </label>
+          <button class="secondary" type="submit" :disabled="!pendingFile || uploading">
+            {{ uploading ? 'Uploading…' : 'Upload attachment' }}
+          </button>
+        </form>
+
+        <div v-if="attachments.length" class="attachment-list">
+          <strong>Attachments</strong>
+          <button v-for="file in attachments" :key="file.id" class="link-button attachment" @click="download(file)">
+            {{ file.file_name }} <small class="muted">({{ Math.ceil(file.size / 1024) }} KB)</small>
+          </button>
+        </div>
+
         <form class="form-grid" @submit.prevent="send">
           <label>
             Reply
@@ -143,4 +193,6 @@ onMounted(load)
 .ticket-thread { display: grid; gap: 10px; margin: 12px 0 18px; }
 .ticket-message { border-left: 3px solid #0d5f6b; padding: 8px 12px; background: #f7f9fc; border-radius: 0 8px 8px 0; }
 .ticket-message p { margin: 6px 0 0; white-space: pre-wrap; }
+.attachment-list { display: grid; gap: 4px; margin: 10px 0 16px; }
+.attachment { text-align: left; }
 </style>

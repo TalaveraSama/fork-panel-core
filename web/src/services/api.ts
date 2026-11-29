@@ -59,6 +59,15 @@ export interface TicketMessage {
   created_at: string
 }
 
+export interface TicketAttachment {
+  id: string
+  file_name: string
+  mime: string
+  size: number
+  uploader: string
+  created_at: string
+}
+
 export interface TicketDetail extends Ticket {
   messages: TicketMessage[]
 }
@@ -510,6 +519,28 @@ export const api = {
     request<TicketMessage>(`/api/v1/tickets/${id}/messages`, { method: 'POST', body: JSON.stringify({ body }) }),
   updateTicket: (id: string, body: Record<string, unknown>) =>
     request<Ticket>(`/api/v1/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  ticketAttachments: (id: string) =>
+    request<{ data: TicketAttachment[] }>(`/api/v1/tickets/${id}/attachments`),
+  uploadTicketAttachment: async (id: string, file: File): Promise<TicketAttachment> => {
+    const token = localStorage.getItem('fpc_token')
+    const body = new FormData()
+    body.append('file', file)
+    const response = await fetch(`${API_BASE}/api/v1/tickets/${id}/attachments`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body,
+    })
+    if (!response.ok) throw new Error('Upload failed')
+    return response.json() as Promise<TicketAttachment>
+  },
+  downloadTicketAttachment: async (ticketId: string, attachmentId: string): Promise<Blob> => {
+    const token = localStorage.getItem('fpc_token')
+    const response = await fetch(`${API_BASE}/api/v1/tickets/${ticketId}/attachments/${attachmentId}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!response.ok) throw new Error('Download failed')
+    return response.blob()
+  },
   audit: (limit = 100) => request<{ data: AuditEntry[] }>(`/api/v1/audit?limit=${limit}`),
   auditExport: async (): Promise<Blob> => {
     const token = localStorage.getItem('fpc_token')
