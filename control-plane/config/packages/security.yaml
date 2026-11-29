@@ -29,6 +29,7 @@ security:
 
     access_control:
         - { path: ^/healthz, roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/metrics$, roles: PUBLIC_ACCESS }
         - { path: ^/api/v1/auth/login, roles: PUBLIC_ACCESS }
         - { path: ^/api/v1/servers/[^/]+/heartbeat$, roles: PUBLIC_ACCESS }
         - { path: ^/api/v1/lb/servers$, roles: PUBLIC_ACCESS }

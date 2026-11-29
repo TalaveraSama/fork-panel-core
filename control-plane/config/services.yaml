@@ -59,6 +59,10 @@ services:
         arguments:
             $attachmentsDir: '%kernel.project_dir%/var/attachments'
 
+    App\Controller\Api\MetricsController:
+        arguments:
+            $metricsToken: '%env(default::METRICS_TOKEN)%'
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'
