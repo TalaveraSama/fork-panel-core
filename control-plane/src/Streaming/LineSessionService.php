@@ -75,4 +75,35 @@ final class LineSessionService
             ->setParameter('id', $sessionId)
             ->execute();
     }
+
+    /**
+     * @return array{expires_at:string}|null null when the session does not exist or already expired
+     */
+    public function heartbeat(string $sessionId): ?array
+    {
+        $session = $this->em->getRepository(LineSession::class)->findOneBy(['sessionId' => $sessionId]);
+        if (!$session instanceof LineSession) {
+            return null;
+        }
+        if ($session->expiresAt() < new \DateTimeImmutable()) {
+            $this->em->remove($session);
+            $this->em->flush();
+
+            return null;
+        }
+
+        $session->extend($this->ttl);
+        $this->em->flush();
+
+        return ['expires_at' => $session->expiresAt()->format(\DATE_ATOM)];
+    }
+
+    public function releaseBySession(string $sessionId): bool
+    {
+        $deleted = $this->em->createQuery(
+            'DELETE FROM App\\Entity\\LineSession s WHERE s.sessionId = :id'
+        )->setParameter('id', $sessionId)->execute();
+
+        return $deleted > 0;
+    }
 }

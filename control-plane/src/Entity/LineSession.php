@@ -57,4 +57,9 @@ class LineSession
     public function ip(): ?string { return $this->ip; }
     public function createdAt(): \DateTimeImmutable { return $this->createdAt; }
     public function expiresAt(): \DateTimeImmutable { return $this->expiresAt; }
+
+    public function extend(int $seconds): void
+    {
+        $this->expiresAt = (new \DateTimeImmutable())->modify('+' . $seconds . ' seconds');
+    }
 }
