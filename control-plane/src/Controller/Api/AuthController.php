@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Entity\User;
 use App\Repository\UserRepository;
 use App\Security\JwtService;
 use App\Security\LoginAttemptService;
+use App\Security\TotpService;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,6 +24,8 @@ final class AuthController
         private readonly UserPasswordHasherInterface $hasher,
         private readonly JwtService $jwt,
         private readonly LoginAttemptService $attempts,
+        private readonly TotpService $totp,
+        private readonly EntityManagerInterface $em,
     ) {
     }
 
@@ -45,6 +50,14 @@ final class AuthController
             return $this->problem(Response::HTTP_UNAUTHORIZED, 'Invalid credentials.');
         }
 
+        if ($user->totpEnabled()) {
+            $code = isset($data['code']) ? (string) $data['code'] : '';
+            if ($user->totpSecret() === null || !$this->totp->verify($user->totpSecret(), $code)) {
+                $this->attempts->record($email, $ip);
+                return $this->problem(Response::HTTP_UNAUTHORIZED, 'Invalid two-factor code.');
+            }
+        }
+
         $this->attempts->clear($email, $ip);
 
         return new JsonResponse([
@@ -52,6 +65,77 @@ final class AuthController
             'expires_in' => $this->jwt->ttl(),
             'token_type' => 'Bearer',
         ]);
+    }
+
+    #[Route('/api/v1/auth/2fa', name: 'api_2fa_status', methods: ['GET'])]
+    public function twoFactorStatus(Security $security): JsonResponse
+    {
+        $user = $security->getUser();
+        if (!$user instanceof User) {
+            return $this->problem(Response::HTTP_UNAUTHORIZED, 'Authentication required.');
+        }
+
+        return new JsonResponse(['enabled' => $user->totpEnabled()]);
+    }
+
+    #[Route('/api/v1/auth/2fa/setup', name: 'api_2fa_setup', methods: ['POST'])]
+    public function twoFactorSetup(Security $security): JsonResponse
+    {
+        $user = $security->getUser();
+        if (!$user instanceof User) {
+            return $this->problem(Response::HTTP_UNAUTHORIZED, 'Authentication required.');
+        }
+        if ($user->totpEnabled()) {
+            return $this->problem(Response::HTTP_CONFLICT, 'Two-factor authentication is already enabled.');
+        }
+
+        $secret = $this->totp->generateSecret();
+        $user->setTotpSecret($secret);
+        $this->em->flush();
+
+        return new JsonResponse([
+            'secret' => $secret,
+            'otpauth_uri' => $this->totp->provisioningUri($user->email(), $secret),
+        ]);
+    }
+
+    #[Route('/api/v1/auth/2fa/confirm', name: 'api_2fa_confirm', methods: ['POST'])]
+    public function twoFactorConfirm(Request $request, Security $security): JsonResponse
+    {
+        $user = $security->getUser();
+        if (!$user instanceof User) {
+            return $this->problem(Response::HTTP_UNAUTHORIZED, 'Authentication required.');
+        }
+        $data = json_decode($request->getContent(), true);
+        $code = is_array($data) && isset($data['code']) ? (string) $data['code'] : '';
+        if ($user->totpSecret() === null || !$this->totp->verify($user->totpSecret(), $code)) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Invalid two-factor code.');
+        }
+
+        $user->setTotpEnabled(true);
+        $this->em->flush();
+
+        return new JsonResponse(['enabled' => true]);
+    }
+
+    #[Route('/api/v1/auth/2fa/disable', name: 'api_2fa_disable', methods: ['POST'])]
+    public function twoFactorDisable(Request $request, Security $security): JsonResponse
+    {
+        $user = $security->getUser();
+        if (!$user instanceof User) {
+            return $this->problem(Response::HTTP_UNAUTHORIZED, 'Authentication required.');
+        }
+        $data = json_decode($request->getContent(), true);
+        $code = is_array($data) && isset($data['code']) ? (string) $data['code'] : '';
+        if ($user->totpSecret() === null || !$this->totp->verify($user->totpSecret(), $code)) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'Invalid two-factor code.');
+        }
+
+        $user->setTotpEnabled(false);
+        $user->setTotpSecret(null);
+        $this->em->flush();
+
+        return new JsonResponse(['enabled' => false]);
     }
 
     #[Route('/api/v1/auth/me', name: 'api_me', methods: ['GET'])]

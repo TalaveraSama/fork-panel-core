@@ -35,6 +35,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'boolean')]
     private bool $enabled = true;
 
+    #[ORM\Column(name: 'totp_secret', type: 'string', length: 64, nullable: true)]
+    private ?string $totpSecret = null;
+
+    #[ORM\Column(name: 'totp_enabled', type: 'boolean', options: ['default' => false])]
+    private bool $totpEnabled = false;
+
     #[ORM\Column(name: 'credit_cents', type: 'integer', options: ['default' => 0])]
     private int $creditCents = 0;
 
@@ -101,6 +107,26 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function disable(): void
     {
         $this->enabled = false;
+    }
+
+    public function totpSecret(): ?string
+    {
+        return $this->totpSecret;
+    }
+
+    public function totpEnabled(): bool
+    {
+        return $this->totpEnabled;
+    }
+
+    public function setTotpSecret(?string $secret): void
+    {
+        $this->totpSecret = $secret;
+    }
+
+    public function setTotpEnabled(bool $enabled): void
+    {
+        $this->totpEnabled = $enabled;
     }
 
     public function creditCents(): int
