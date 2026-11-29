@@ -86,4 +86,12 @@ class EpgChannel
     {
         $this->stream = $stream;
     }
+
+    public function updateMeta(string $name, ?string $icon): void
+    {
+        if ($name !== '') {
+            $this->name = $name;
+        }
+        $this->icon = $icon;
+    }
 }

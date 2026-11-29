@@ -108,7 +108,9 @@ final class EpgController
 
         $channels = [];
         $createdChannels = 0;
+        $updatedChannels = 0;
         $createdProgrammes = 0;
+        $updatedProgrammes = 0;
 
         foreach ($document->channel as $node) {
             $epgId = trim((string) $node['id']);
@@ -122,6 +124,9 @@ final class EpgController
                 $channel = new EpgChannel($tenant, $epgId, $name !== '' ? $name : $epgId, $icon);
                 $this->em->persist($channel);
                 $createdChannels++;
+            } else {
+                $channel->updateMeta($name, $icon);
+                $updatedChannels++;
             }
             $channels[$epgId] = $channel;
         }
@@ -148,6 +153,8 @@ final class EpgController
                 'startAt' => $start,
             ]);
             if ($existing !== null) {
+                $existing->update($title, $end, trim((string) $node->desc) ?: null);
+                $updatedProgrammes++;
                 continue;
             }
             $programme = new EpgProgramme($tenant, $channels[$channelId], $title, $start, $end);
@@ -160,8 +167,12 @@ final class EpgController
 
         return new JsonResponse([
             'data' => [
-                'channels' => $createdChannels,
-                'programmes' => $createdProgrammes,
+                'channels' => $createdChannels + $updatedChannels,
+                'programmes' => $createdProgrammes + $updatedProgrammes,
+                'channels_created' => $createdChannels,
+                'channels_updated' => $updatedChannels,
+                'programmes_created' => $createdProgrammes,
+                'programmes_updated' => $updatedProgrammes,
             ],
         ]);
     }

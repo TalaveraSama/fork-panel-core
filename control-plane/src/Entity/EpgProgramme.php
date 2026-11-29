@@ -89,4 +89,15 @@ class EpgProgramme
     {
         $this->description = $description;
     }
+
+    public function update(string $title, \DateTimeImmutable $endAt, ?string $description): void
+    {
+        if ($title !== '') {
+            $this->title = $title;
+        }
+        if ($endAt > $this->startAt) {
+            $this->endAt = $endAt;
+        }
+        $this->description = $description;
+    }
 }

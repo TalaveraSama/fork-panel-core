@@ -36,7 +36,7 @@ async function onFile(event: Event): Promise<void> {
   try {
     const xml = await file.text()
     const result = await api.importEpg(xml)
-    message.value = `Imported ${result.data.channels} channels and ${result.data.programmes} programmes.`
+    message.value = `EPG: ${result.data.channels_created ?? result.data.channels} created, ${result.data.channels_updated ?? 0} updated channels; ${result.data.programmes_created ?? result.data.programmes} created, ${result.data.programmes_updated ?? 0} updated programmes.`
     await loadChannels()
   } catch (exception) {
     error.value = exception instanceof Error ? exception.message : 'Import failed'
