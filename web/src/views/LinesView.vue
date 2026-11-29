@@ -15,6 +15,8 @@ const page = ref(1)
 const total = ref(0)
 const perPage = 15
 const createdSecret = ref<{ username: string; secret: string } | null>(null)
+const selected = ref<string[]>([])
+const allSelected = computed(() => lines.value.length > 0 && lines.value.every((line) => selected.value.includes(line.id)))
 const form = reactive({
   username: '',
   password: '',
@@ -81,6 +83,23 @@ async function create(): Promise<void> {
 
 async function toggle(line: Line): Promise<void> {
   await api.updateLine(line.id, { status: line.status === 'active' ? 'disabled' : 'active' })
+  await load()
+}
+
+function toggleSelect(id: string): void {
+  selected.value = selected.value.includes(id)
+    ? selected.value.filter((item) => item !== id)
+    : [...selected.value, id]
+}
+
+function toggleAll(): void {
+  selected.value = allSelected.value ? [] : lines.value.map((line) => line.id)
+}
+
+async function bulk(action: 'enable' | 'disable'): Promise<void> {
+  if (selected.value.length === 0) return
+  await api.bulkLines(selected.value, action)
+  selected.value = []
   await load()
 }
 
@@ -201,9 +220,17 @@ onMounted(load)
         <button class="primary" type="submit">Create line</button>
       </form>
 
+      <div v-if="selected.length" class="chips bulk-bar">
+        <span class="chip">{{ selected.length }} selected</span>
+        <button class="small" @click="bulk('enable')">Enable</button>
+        <button class="small" @click="bulk('disable')">Disable</button>
+        <button class="small" @click="selected = []">Clear</button>
+      </div>
+
       <table class="table">
         <thead>
           <tr>
+            <th><input type="checkbox" :checked="allSelected" @change="toggleAll" /></th>
             <th>Username</th>
             <th>Status</th>
             <th>Connections</th>
@@ -214,6 +241,7 @@ onMounted(load)
         </thead>
         <tbody>
           <tr v-for="line in lines" :key="line.id">
+            <td><input type="checkbox" :checked="selected.includes(line.id)" @change="toggleSelect(line.id)" /></td>
             <td><strong>{{ line.username }}</strong></td>
             <td><span :class="['badge', line.status]">{{ line.status }}</span></td>
             <td>{{ line.max_connections }} · {{ line.connection_policy }}</td>

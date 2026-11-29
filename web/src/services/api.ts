@@ -346,6 +346,11 @@ export const api = {
   updateLine: (id: string, body: Record<string, unknown>) =>
     request<Line>(`/api/v1/lines/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteLine: (id: string) => request<void>(`/api/v1/lines/${id}`, { method: 'DELETE' }),
+  bulkLines: (ids: string[], action: 'enable' | 'disable') =>
+    request<{ updated: number; action: string }>('/api/v1/lines/bulk', {
+      method: 'POST',
+      body: JSON.stringify({ ids, action }),
+    }),
   streams: (page = 1, perPage = 100) =>
     request<{ data: Stream[]; meta: { page: number; per_page: number; total: number } }>(
       `/api/v1/streams?page=${page}&per_page=${perPage}`,

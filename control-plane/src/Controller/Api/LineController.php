@@ -126,6 +126,37 @@ final class LineController
         return new JsonResponse($this->present($line) + ['secret' => $secret], Response::HTTP_CREATED);
     }
 
+    #[Route('/api/v1/lines/bulk', name: 'api_lines_bulk', methods: ['POST'])]
+    public function bulk(Request $request): JsonResponse
+    {
+        $tenant = $this->tenant();
+        if ($tenant === null) {
+            return $this->problem(Response::HTTP_UNAUTHORIZED, 'Authentication required.');
+        }
+        $data = json_decode($request->getContent(), true);
+        $ids = is_array($data) && isset($data['ids']) && is_array($data['ids']) ? array_values($data['ids']) : [];
+        $action = is_array($data) ? (string) ($data['action'] ?? '') : '';
+        if ($ids === [] || count($ids) > 100 || !in_array($action, ['enable', 'disable'], true)) {
+            return $this->problem(Response::HTTP_UNPROCESSABLE_ENTITY, 'ids (1-100) and action enable|disable are required.');
+        }
+
+        $updated = 0;
+        foreach ($ids as $id) {
+            if (!is_string($id)) {
+                continue;
+            }
+            $line = $this->em->find(Line::class, \Symfony\Component\Uid\Uuid::fromString($id));
+            if (!$line instanceof Line || !$line->tenant()->id()->equals($tenant->id())) {
+                continue;
+            }
+            $line->setEnabled($action === 'enable');
+            $updated++;
+        }
+        $this->em->flush();
+
+        return new JsonResponse(['updated' => $updated, 'action' => $action]);
+    }
+
     #[Route('/api/v1/lines/{id}', name: 'api_lines_show', methods: ['GET'])]
     public function show(string $id): JsonResponse
     {
