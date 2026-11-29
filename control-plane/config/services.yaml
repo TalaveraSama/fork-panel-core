@@ -55,6 +55,10 @@ services:
             $lbRegistryToken: '%env(default::LB_REGISTRY_TOKEN)%'
             $lbMainUrl: '%env(default::LB_MAIN_URL)%'
 
+    App\Controller\Api\TicketAttachmentController:
+        arguments:
+            $attachmentsDir: '%kernel.project_dir%/var/attachments'
+
     App\Settings\SettingsService:
         arguments:
             $appSecret: '%env(APP_SECRET)%'
